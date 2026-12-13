@@ -6,7 +6,7 @@
 - Budowanie TypeScript, Vite i natywnych projektów.
 - Kontrola integralności ZIP/APK/IPA, identyfikatora aplikacji, numerów wersji oraz obecności lokalnej aplikacji WWW.
 - Podpis i suma SHA-256 APK; BUILD-INFO.json zawiera wersję, commit, rozmiar i sumę.
-- Raport npm audit dla faktycznie zainstalowanych zależności produkcyjnych oraz rozwiązanego lockfile. Nie obejmuje audytu Gradle/CocoaPods ani testów penetracyjnych. Brak raportu lub podatności high/critical blokują automatyczną publikację Androida, nie kompilację testową.
+- Raport npm audit dla faktycznie zainstalowanych zależności produkcyjnych oraz pełnego drzewa zależności (w tym narzędzi kompilacji) oraz rozwiązanego lockfile. Nie obejmuje audytu Gradle/CocoaPods ani testów penetracyjnych. Brak któregokolwiek raportu lub podatności high/critical blokują automatyczną publikację Androida, nie kompilację testową.
 
 ## Testy na telefonie (do wykonania przed publikacją)
 

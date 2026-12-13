@@ -1,6 +1,6 @@
 # Harmonogram grania — Android i iOS
 
-Prototyp Capacitor 8.6.1. Obie aplikacje zawierają lokalnie zbudowany interfejs React i korzystają z tej samej istniejącej bazy Supabase harmonogramu grania (nie harmonogramu spotkań). Bez migracji SQL i zmian w publikacji WWW.
+Prototyp Capacitor 8.7.1. Obie aplikacje zawierają lokalnie zbudowany interfejs React i korzystają z tej samej istniejącej bazy Supabase harmonogramu grania (nie harmonogramu spotkań). Bez migracji SQL i zmian w publikacji WWW.
 
 ## Android
 
@@ -110,3 +110,7 @@ Interfejs kalendarza jest montowany z kluczem identyfikatora zalogowanego użytk
 ## Kontrole przed dystrybucją
 
 Zobacz RELEASE-CHECKLIST.md. CI weryfikuje identyfikator i wersję APK/IPA, integralność archiwum i osadzone zasoby WWW, dodaje BUILD-INFO.json, a także raportuje rzeczywiście rozwiązany lockfile i npm audit. Automatyczna publikacja wymaga pozytywnego wyniku audytu produkcyjnych zależności npm (brak high/critical); nie jest to pełny audyt bezpieczeństwa. Poprawiono także wyścigi odświeżania profili, propozycji i dostępności oraz czyszczenie kopii offline. Nadal potrzebne są testy na urządzeniach i podpisanie wersji dystrybucyjnych.
+
+## Aktualizacja bezpieczeństwa 2026-12-13
+
+Raport z CI wykazał pakiet tar 7.5.24, zależność pośrednią @capacitor/cli 8.6.1. Zgłoszenia obejmują wersje do 8.0.1. Uaktualniono wszystkie główne pakiety Capacitor do 8.7.1, którego CLI deklaruje tar ^8.0.2 (poprawka producenta zamiast wymuszania niezgodnej wersji przez overrides). Zachowano Node 24, JDK 21, SDK 36 i CocoaPods na iOS. Weryfikacja nowej wersji wymaga wyników CI. Audyt obejmuje teraz także zależności narzędzi kompilacji; automatyczna publikacja pozostaje zablokowana przy high/critical lub niedostępnym raporcie. Nie zmieniono produkcyjnego backendu ani gałęzi main.
