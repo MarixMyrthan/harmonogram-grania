@@ -56,6 +56,60 @@ jobs:
         run: npm run android:add
       - name: Sync packaged assets
         run: npx --no-install cap sync android
+      - name: Set Android build version
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          text = path.read_text()
+          number = int(os.environ["BUILD_NUMBER"])
+          text, code_count = re.subn(r'(?m)^(\s*versionCode\s+)\d+\s*
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+      - name: Verify and stage APK
+        shell: bash
+        run: |
+          mkdir -p apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk/Harmonogram-Grania-debug.apk
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0/apksigner" verify --verbose apk/Harmonogram-Grania-debug.apk
+          (cd apk && sha256sum Harmonogram-Grania-debug.apk > SHA256SUMS.txt)
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Harmonogram-Grania-Android-debug
+          path: apk/
+          if-no-files-found: error
+          retention-days: 30
+, lambda m: m[1] + str(1000 + number), text)
+          text, name_count = re.subn(r'(?m)^(\s*versionName\s+)["\'][^"\'\n]*["\']\s*
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+      - name: Verify and stage APK
+        shell: bash
+        run: |
+          mkdir -p apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk/Harmonogram-Grania-debug.apk
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0/apksigner" verify --verbose apk/Harmonogram-Grania-debug.apk
+          (cd apk && sha256sum Harmonogram-Grania-debug.apk > SHA256SUMS.txt)
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Harmonogram-Grania-Android-debug
+          path: apk/
+          if-no-files-found: error
+          retention-days: 30
+, lambda m: m[1] + '"0.1.' + str(number) + '"', text)
+          if (code_count, name_count) != (1, 1):
+              raise SystemExit("Unexpected Android template version fields")
+          path.write_text(text)
+          PY
       - name: Assemble debug APK
         working-directory: android
         run: |
@@ -73,5 +127,60 @@ jobs:
         with:
           name: Harmonogram-Grania-Android-debug
           path: apk/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Check optional release signing configuration
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set +x
+          if [[ -z "$KEYSTORE_B64" && -z "$STORE_PASSWORD" && -z "$KEY_ALIAS" && -z "$KEY_PASSWORD" ]]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "No release signing configured; debug APK only."
+          elif [[ -z "$KEYSTORE_B64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "::error::Incomplete Android signing secrets"
+            exit 1
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Assemble unsigned release APK
+        if: steps.signing.outputs.enabled == 'true'
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Sign and verify release APK
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set +x
+          umask 077
+          keystore="$(mktemp "$RUNNER_TEMP/android-signing.XXXXXX")"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$keystore"
+          tools="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0"
+          input=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          test -f "$input"
+          mkdir -p release-apk
+          "$tools/zipalign" -P 16 -f -v 4 "$input" "$RUNNER_TEMP/release-aligned.apk"
+          "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out release-apk/Harmonogram-Grania.apk "$RUNNER_TEMP/release-aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs release-apk/Harmonogram-Grania.apk
+          (cd release-apk && sha256sum Harmonogram-Grania.apk > SHA256SUMS.txt)
+      - name: Upload signed release APK
+        if: steps.signing.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Harmonogram-Grania-Android-signed
+          path: release-apk/
           if-no-files-found: error
           retention-days: 30

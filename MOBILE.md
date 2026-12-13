@@ -42,3 +42,27 @@ Logowanie istniejącym kodem gracza i PIN-em, wznowienie sesji, kalendarz, dost�
 
 ### Naprawa pierwszej kompilacji iOS
 Swift Package Manager odrzucił binarne frameworki Capacitor i Cordova ze względu na niezgodność sum kontrolnych. Używamy wspieranej przez Capacitor alternatywy CocoaPods, budującej zależności z kodu dostarczonego przez npm; nie wyłączamy kontroli integralności ani nie podmieniamy sum kontrolnych.
+
+## Stały podpis Android i wersjonowanie
+
+Workflow nadal tworzy APK debug. Dodatkowo po skonfigurowaniu czterech sekretów repozytorium tworzy osobny podpisany APK release, weryfikuje jego podpis i dołącza SHA256SUMS.txt. Numer wersji jest generowany z numeru uruchomienia workflow (versionCode = 1000 + run_number, versionName = 0.1.run_number). Nie uruchamiać starych wydań jako nowych aktualizacji. Pierwszą instalację release po debug trzeba zwykle poprzedzić odinstalowaniem debug; może to usunąć lokalną sesję, ale nie konto ani dane w Supabase.
+
+Utwórz klucz lokalnie na zaufanym komputerze z JDK (keytool). Nie przesyłaj klucza ani haseł w czacie. W PowerShell:
+
+```powershell
+keytool -genkeypair -v -keystore grania.p12 -storetype PKCS12 -keyalg RSA -keysize 3072 -validity 10000 -alias grania
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path .\\grania.p12))) | Set-Clipboard
+```
+
+W Settings → Secrets and variables → Actions → New repository secret dodaj:
+
+- ANDROID_KEYSTORE_BASE64 — zawartość schowka
+- ANDROID_KEYSTORE_PASSWORD — hasło magazynu
+- ANDROID_KEY_ALIAS — grania
+- ANDROID_KEY_PASSWORD — hasło klucza (dla PKCS12 zazwyczaj takie samo jak magazynu)
+
+Wyczyść schowek, przechowuj zaszyfrowaną kopię klucza i hasła poza repozytorium. Utrata klucza może uniemożliwić aktualizację już zainstalowanych aplikacji. Użyj osobnego klucza dla każdego harmonogramu. Workflow nie publikuje APK w Releases automatycznie. Przed dystrybucją sprawdzić poprawność podpisu, instalację i aktualizację na telefonie.
+
+## Bezpłatny test iPhone z Windows (AltStore Classic)
+
+Pobierz artefakt iOS unsigned, rozpakuj ZIP. Zainstaluj AltServer według oficjalnego poradnika https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows. Podłącz iPhone, zainstaluj AltStore Classic przez AltServer, w My Apps wybierz + i wskaż IPA. Postępuj według komunikatów iOS dotyczących zaufania i trybu deweloperskiego. AltStore podpisuje aplikację własnym kontem Apple użytkownika; darmowy podpis wymaga odnowienia co 7 dni. Nie przekazuj nikomu swojego hasła Apple. Nie potwierdzono jeszcze zgodności naszego IPA z tym narzędziem na fizycznym iPhonie. W przypadku dystrybucji wielu osobom rozważ TestFlight po konfiguracji płatnego programu Apple i podpisu.
