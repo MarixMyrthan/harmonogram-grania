@@ -174,7 +174,7 @@ input:disabled, textarea:disabled { background: #f2f3f6; color: #9aa2b1; }
 @media (max-width: 720px) {
   .topbar { padding: 0 .75rem; }
   .brand-inline span { display: none; }
-  .profile-button > span:not(.avatar) { display: none; }
+  .profile-button > span:not(.avatar):not(.profile-settings-icon) { display: none; }
   .main-content { width: min(100% - 1rem, 1180px); padding-top: 1rem; }
   .page-heading { align-items: stretch; flex-direction: column; }
   .page-heading .secondary-button { align-self: flex-start; }
