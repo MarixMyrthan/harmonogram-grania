@@ -54,6 +54,8 @@ jobs:
           path: dependency-report/
           if-no-files-found: error
           retention-days: 30
+      - name: Export resolved public dependency lock for repository update
+        run: node scripts/export-resolved-lock.mjs
       - name: Run calendar regression tests
         run: npm run test:mobile
       - name: Build packaged web interface
