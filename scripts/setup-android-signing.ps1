@@ -1,0 +1,41 @@
+# Run locally from PowerShell with JDK keytool and GitHub CLI installed.
+# The keystore is created outside the repository. No passwords in command arguments.
+param([string]$KeyDirectory = (Join-Path $HOME "HarmonogramSigning"))
+$ErrorActionPreference = 'Stop'
+$repo = 'MarixMyrthan/harmonogram-grania'
+$alias = 'grania'
+Get-Command keytool, gh -ErrorAction Stop | Out-Null
+& gh auth status
+if ($LASTEXITCODE -ne 0) { throw 'Run gh auth login first.' }
+$null = New-Item -ItemType Directory -Force -Path $KeyDirectory
+$keyPath = Join-Path $KeyDirectory "$alias.p12"
+if (-not (Test-Path -LiteralPath $keyPath)) {
+    & keytool -genkeypair -v -keystore $keyPath -storetype PKCS12 -keyalg RSA -keysize 3072 -validity 10000 -alias $alias
+    if ($LASTEXITCODE -ne 0) { throw 'Key generation failed.' }
+}
+Write-Host "Using $keyPath. Back up this key and password before distribution."
+& keytool -list -keystore $keyPath -alias $alias
+if ($LASTEXITCODE -ne 0) { throw 'Cannot verify key alias.' }
+$confirmation = Read-Host "Type $alias to upload this key as repository secrets"
+if ($confirmation -cne $alias) { throw 'Cancelled.' }
+$password = Read-Host 'PKCS12 password (same for store and key)' -AsSecureString
+$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($password)
+try {
+    $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    $values = @{
+        ANDROID_KEYSTORE_BASE64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($keyPath))
+        ANDROID_KEYSTORE_PASSWORD = $plain
+        ANDROID_KEY_ALIAS = $alias
+        ANDROID_KEY_PASSWORD = $plain
+    }
+    foreach ($name in $values.Keys) {
+        $values[$name] | & gh secret set $name --repo $repo
+        if ($LASTEXITCODE -ne 0) { throw "Failed to configure $name. Rerun with the same key." }
+    }
+} finally {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+    $plain = $null
+    $values = $null
+    $password.Dispose()
+}
+Write-Host 'Secrets configured. Run the Android workflow again on mobile.'

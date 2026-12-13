@@ -60,56 +60,7 @@ jobs:
         env:
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
-          python3 - <<'PY'
-          import os, re
-          from pathlib import Path
-          path = Path("android/app/build.gradle")
-          text = path.read_text()
-          number = int(os.environ["BUILD_NUMBER"])
-          text, code_count = re.subn(r'(?m)^(\s*versionCode\s+)\d+\s*
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
-      - name: Verify and stage APK
-        shell: bash
-        run: |
-          mkdir -p apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk apk/Harmonogram-Grania-debug.apk
-          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0/apksigner" verify --verbose apk/Harmonogram-Grania-debug.apk
-          (cd apk && sha256sum Harmonogram-Grania-debug.apk > SHA256SUMS.txt)
-      - name: Upload test APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Harmonogram-Grania-Android-debug
-          path: apk/
-          if-no-files-found: error
-          retention-days: 30
-, lambda m: m[1] + str(1000 + number), text)
-          text, name_count = re.subn(r'(?m)^(\s*versionName\s+)["\'][^"\'\n]*["\']\s*
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
-      - name: Verify and stage APK
-        shell: bash
-        run: |
-          mkdir -p apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk apk/Harmonogram-Grania-debug.apk
-          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0/apksigner" verify --verbose apk/Harmonogram-Grania-debug.apk
-          (cd apk && sha256sum Harmonogram-Grania-debug.apk > SHA256SUMS.txt)
-      - name: Upload test APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Harmonogram-Grania-Android-debug
-          path: apk/
-          if-no-files-found: error
-          retention-days: 30
-, lambda m: m[1] + '"0.1.' + str(number) + '"', text)
-          if (code_count, name_count) != (1, 1):
-              raise SystemExit("Unexpected Android template version fields")
-          path.write_text(text)
-          PY
+          python3 scripts/android-version.py
       - name: Assemble debug APK
         working-directory: android
         run: |
