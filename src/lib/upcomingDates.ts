@@ -1,5 +1,5 @@
 import type { Availability, Profile } from '../types'
-import { toDateKey } from './date'
+import { toDateKey } from './date.ts'
 
 export interface CandidateDate {
   day: string

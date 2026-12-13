@@ -102,3 +102,7 @@ Ręcznie zapisywana kopia maksymalnie 90 dni własnych odpowiedzi (wyłącznie d
 ## Android — widżet wybranego terminu
 
 Natywny AppWidgetProvider z własnym layoutem i mostem Capacitor. W ustawieniach mobilnych można poprosić launcher o przypięcie widżetu lub dodać go ręcznie. W szczegółach dnia wybierz „Pokaż tę datę w widżecie”. Widżet otwiera aplikację po dotknięciu i pokazuje wyłącznie ręcznie wybraną datę (nie stan grupy). Nie pobiera danych w tle i nie zawiera nazw ani notatek. Data jest celowo publiczna na ekranie głównym, również gdy aplikacja jest zablokowana. Można ją wyczyścić, a przy wylogowaniu aplikacja próbuje ją usunąć. Wersja iOS nie ma jeszcze WidgetKit. Przy lokalnej kompilacji Android uruchom python scripts/android-widget.py po cap add android. Ustawienia mobilne są zwijane, aby nie zajmowały stale miejsca w kalendarzu. Wymaga testu na fizycznym telefonie i launcherze.
+
+## Izolacja kont i synchronizacja
+
+Interfejs kalendarza jest montowany z kluczem identyfikatora zalogowanego użytkownika. Zmiana konta usuwa poprzedni stan React, czat, otwarte okna i subskrypcje; odświeżenie tokenu tego samego konta nie przebudowuje całej aplikacji. Początkowa weryfikacja aktywnego profilu poprzedza pokazanie danych grupy. Odmowa dostępu czyści lokalną kopię i widżet w trybie best effort. Żądania miesiąca mają licznik, by spóźniona odpowiedź nie nadpisała nowszego żądania. Dodatkowy test chroni logikę wspólnych terminów. Nadal wymagane są testy zmiany konta, awarii sieci, odświeżania sesji i reakcji na blokadę konta na urządzeniu.

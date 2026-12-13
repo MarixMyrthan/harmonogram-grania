@@ -33,7 +33,8 @@ export function useNativeLifecycle(onBack: () => boolean) {
       if (!isActive) { wasInactive = true; return }
       if (wasInactive) { wasInactive = false; refresh() }
     }))
-    window.addEventListener('online', refresh)
+    const reconnect = () => { lastRefresh = 0; refresh() }
+    window.addEventListener('online', reconnect)
 
     if (Capacitor.getPlatform() === 'android') {
       retain(NativeApp.addListener('backButton', () => {
@@ -45,7 +46,7 @@ export function useNativeLifecycle(onBack: () => boolean) {
     }
     return () => {
       disposed = true
-      window.removeEventListener('online', refresh)
+      window.removeEventListener('online', reconnect)
       for (const handle of handles) void handle.remove().catch(console.warn)
     }
   }, [])

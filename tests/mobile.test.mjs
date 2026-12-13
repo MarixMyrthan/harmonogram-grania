@@ -43,3 +43,23 @@ test('offline copy is isolated to owner and expires after 24 hours', () => {
   assert.equal(readSnapshot(raw, 'a', 999), null)
   assert.equal(readSnapshot('not json', 'a', 1000), null)
 })
+
+import { findUpcomingDates } from '../src/lib/upcomingDates.ts'
+test('common dates require every member and exclude unavailable or past dates', () => {
+  const profiles = [{id:'a'}, {id:'b'}]
+  const row = (day, user_id, status) => ({day, user_id, status})
+  const rows = [
+    row('2026-12-12','a','available'), row('2026-12-12','b','available'),
+    row('2026-12-13','a','available'),
+    row('2026-12-14','a','available'), row('2026-12-14','b','unavailable'),
+    row('2026-12-15','a','available'), row('2026-12-15','b','unsure'),
+    row('2026-12-16','a','available'), row('2026-12-16','b','available'),
+    row('2026-12-16','other','unavailable'),
+  ]
+  const results = findUpcomingDates(profiles, rows, '2026-12-13')
+  assert.deepEqual(results.map(r => [r.day,r.availableCount,r.unsureCount]), [
+    ['2026-12-15',1,1], ['2026-12-16',2,0]
+  ])
+  assert.equal(findUpcomingDates(profiles, rows, '2026-12-13',1).length,1)
+  assert.deepEqual(findUpcomingDates([],rows,'2026-12-13'),[])
+})

@@ -46,6 +46,7 @@ export function OwnOffline({ owner, fullScreen = false }: { owner: string; fullS
       if (!live.current || sessionData.session?.user.id !== owner) return
       const value: OwnSnapshot = { owner, savedAt: Date.now(), days: (data || []) as OwnDay[] }
       await saveOwnOffline(value)
+      if (!live.current) return
       if (live.current) { setSnapshot(value); setMessage('Kopia zapisana na 24 godziny.') }
     } catch { if (live.current) setMessage('Nie udało się zapisać kopii offline.') }
     finally { if (live.current) setBusy(false) }
