@@ -1,17 +1,25 @@
-# Powiadomienia z serwera — plan wdrożenia (nieaktywne)
+# Powiadomienia z serwera — etap backendu (nieaktywne)
 
-Lokalne przypomnienia są już oddzielną funkcją. Do push potrzebny jest odrębny projekt Firebase lub odpowiednia aplikacja w istniejącym projekcie, zgodna z applicationId. Android używa FCM HTTP v1. iOS wymaga konfiguracji APNs, podpisu i odpowiedniego entitlementu. Nie należy dodawać google-services.json ani kluczy serwisowych bez sprawdzenia projektu; nigdy nie umieszczać prywatnych kluczy w repozytorium lub aplikacji.
+Dotychczasowe lokalne przypomnienia działają niezależnie od push. W supabase/drafts znajduje się kod SQL rejestracji urządzeń i kolejki zdarzeń, przeznaczony wyłącznie do środowiska testowego. Nie jest to migracja automatyczna.
 
-## Backend i bezpieczeństwo
+## Zaimplementowano w kodzie SQL
+- RPC rejestracji urządzenia z auth.uid(), aktywnym profilem, limitem 10 instalacji i wygasaniem po 30 dniach.
+- Trzy niezależne zgody: czat, JACKPOT, propozycje. Brak zgód oznacza konieczność wyrejestrowania.
+- Obrót tokenu dla tej samej instalacji, odrzucanie konfliktów tokenów innych kont, brak odczytu tokenów przez klienta.
+- Wyrejestrowanie własnej instalacji, usunięcie rejestracji przy blokadzie konta i kaskadowo przy usunięciu profilu.
+- Szkic kolejki z deduplikacją zdarzeń i wyborem odbiorców (aktywny profil, zgoda, ważny token, bez autora wiadomości/propozycji).
+- Brak treści wiadomości, nazw, notatek i kodów w kolejce. Brak wywołań sieciowych w transakcji.
 
-- Klient prosi o zgodę dopiero po włączeniu powiadomień. Rejestracja i usuwanie tokenu poprzez uwierzytelnioną Edge Function, z weryfikacją sesji i aktywności profilu; user_id pochodzi z sesji, nie z payloadu.
-- Tokeny w tabeli dostępnej wyłącznie dla roli serwisowej, jeden token przypisany do jednego urządzenia/użytkownika. Przy wylogowaniu usunąć rejestrację, przy rotacji tokenu wymienić, przy trwałym błędzie dostarczenia usunąć.
-- Zdarzenia JACKPOT, wiadomości i propozycje pochodzą z bazy; serwer filtruje aktywnych uczestników, ustawienia odbiorców i pomija autora wiadomości. Używać kolejki/outbox i unikalnego identyfikatora zdarzenia, nie wywoływać sieci bezpośrednio w transakcji.
-- Neutralne treści na ekranie blokady domyślnie, żadnych PIN-ów, kodów, nazw, notatek ani treści wiadomości. Nie zapisywać tokenów w logach. Żadnego publicznego endpointu wysyłającego push.
-- Przed wdrożeniem sprawdzić RLS, wygaszanie tokenów, limity, retry z backoff, brak dostarczania po blokadzie konta, duplikaty oraz izolację obu harmonogramów.
+## Ważne ograniczenia
+Kod SQL nie był wykonywany na bazie. Triggery kolejki pozostają zakomentowane, aby nie gromadzić zdarzeń bez działającego nadawcy. Nie dodano jeszcze natywnego klienta push, poświadczeń, harmonogramu nadawcy, obsługi retry ani per-device deduplikacji wysyłek. Konflikt tokenu po zmianie konta wymaga wcześniejszego wyrejestrowania lub odnowienia tokenu. Wylogowanie bez sieci nie może natychmiast odwołać rejestracji na serwerze. Odbiorcy muszą być sprawdzani ponownie bezpośrednio przed wysyłką; nie można zagwarantować cofnięcia wiadomości już przekazanej dostawcy. Nie włączać push przed rozwiązaniem tych kwestii.
 
-Szkic SQL w supabase/drafts nie jest migracją wykonywaną przez Supabase CLI. Nie został wdrożony. Nie ma jeszcze rejestracji klienta ani nadawcy, ponieważ wymaga to konfiguracji dostawców i testów.
+## Testy w oddzielnym projekcie Supabase
+1. Wykonać oba pliki SQL na kopii schematu i testowych kontach; zweryfikować zgodność nazw tabel i typów.
+2. Anon nie wykonuje RPC. Zalogowany użytkownik nie odczytuje tabel push i nie wyrejestrowuje instalacji innego użytkownika.
+3. Nieaktywny profil nie rejestruje urządzenia; blokada usuwa rejestracje. Ponowna aktywacja wymaga zgody.
+4. Odnowienie tokenu zastępuje poprzedni; konflikt tokenu nie przejmuje urządzenia. Limit instalacji i nieprawidłowe dane są odrzucane.
+5. Zdarzenie jest kolejkowane tylko raz; odbiorcy nie obejmują autora, profili nieaktywnych, wygasłych tokenów i wyłączonych kategorii.
+6. Dopiero po dodaniu nadawcy: testy awarii FCM/APNs, limitów, retry, duplikatów, usuwania starych zdarzeń i unieważnionych tokenów.
 
-## Następny krok wymagający właściciela
-
-Ustalić projekty Firebase i dostęp do Apple Developer (dla iOS), utworzyć aplikacje dla istniejących identyfikatorów i skonfigurować prywatne poświadczenia wyłącznie w odpowiednich sekretach. Nie wysyłać kluczy w czacie. Następnie wdrożyć i przetestować funkcje serwerowe oraz migrację w środowisku testowym, zanim zostanie włączone wysyłanie do użytkowników.
+## Następny krok właściciela
+Utworzyć odpowiednie aplikacje w Firebase, osobne dla obu identyfikatorów Android. Dla iOS ustalić sposób podpisania i konfigurację APNs. Poświadczenia serwisowe tylko w sekretach właściwego projektu, nigdy w kodzie ani czacie. Do czasu uzyskania konfiguracji i testowego środowiska nie instalować migracji w produkcji. Nie są wymagane klucze prywatne w rozmowie.
