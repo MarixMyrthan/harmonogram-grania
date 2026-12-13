@@ -143,6 +143,9 @@ function AccountCalendar({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(true)
   const [membershipChecked, setMembershipChecked] = useState(false)
   const [membershipDenied, setMembershipDenied] = useState(false)
+  const profilesRequest = useRef(0)
+  const ideasRequest = useRef(0)
+  const upcomingRequest = useRef(0)
   const availabilityRequest = useRef(0)
   const allRequest = useRef(0)
   const [saving, setSaving] = useState(false)
@@ -409,8 +412,10 @@ function AccountCalendar({ userId }: { userId: string }) {
   }, [triggerAudioSecret])
 
   const loadProfiles = useCallback(async () => {
+    const request = ++profilesRequest.current
     const { data, error: queryError } = await supabase.from('profiles').select('*').eq('is_active', true).order('display_name')
     if (queryError) throw queryError
+    if (request !== profilesRequest.current) return
     const rows = (data || []) as Profile[]
     if (!rows.some(profile => profile.id === userId)) {
       setMembershipDenied(true)
@@ -427,6 +432,7 @@ function AccountCalendar({ userId }: { userId: string }) {
       return
     }
     const resolved = await attachAvatarUrls(rows)
+    if (request !== profilesRequest.current) return
     setMembershipDenied(false)
     setMembershipChecked(true)
     setProfiles(resolved)
@@ -447,7 +453,8 @@ function AccountCalendar({ userId }: { userId: string }) {
   }, [month, userId])
 
   const loadUpcomingAvailability = useCallback(async () => {
-        const today = new Date()
+    const request = ++upcomingRequest.current
+    const today = new Date()
     const { data, error: queryError } = await supabase
       .from('availability')
       .select('*')
@@ -455,12 +462,12 @@ function AccountCalendar({ userId }: { userId: string }) {
       .order('day')
 
     if (queryError) throw queryError
-    setUpcomingAvailability((data || []) as Availability[])
+    if (request === upcomingRequest.current) setUpcomingAvailability((data || []) as Availability[])
   }, [userId])
 
 
   const loadIdeas = useCallback(async () => {
-    
+    const request = ++ideasRequest.current
     const { data: ideasData, error: ideasError } = await supabase
       .from('meeting_ideas')
       .select('*')
@@ -471,9 +478,10 @@ function AccountCalendar({ userId }: { userId: string }) {
     if (ideasError) throw ideasError
 
     const resolvedIdeas = (ideasData || []) as MeetingIdea[]
-    setMeetingIdeas(resolvedIdeas)
+    if (request !== ideasRequest.current) return
 
     if (resolvedIdeas.length === 0) {
+      setMeetingIdeas([])
       setIdeaVotes([])
       return
     }
@@ -484,6 +492,8 @@ function AccountCalendar({ userId }: { userId: string }) {
       .in('idea_id', resolvedIdeas.map((idea) => idea.id))
 
     if (votesError) throw votesError
+    if (request !== ideasRequest.current) return
+    setMeetingIdeas(resolvedIdeas)
     setIdeaVotes((votesData || []) as MeetingIdeaVote[])
   }, [userId])
 
@@ -662,6 +672,7 @@ function AccountCalendar({ userId }: { userId: string }) {
     setError(null)
     const existing = availability.find((entry) => entry.day === selectedDay && entry.user_id === userId)
 
+    try {
     const result = status
       ? await supabase.from('availability').upsert(
           {
@@ -676,7 +687,6 @@ function AccountCalendar({ userId }: { userId: string }) {
         ? await supabase.from('availability').delete().eq('id', existing.id)
         : { error: null }
 
-    setSaving(false)
     if (result.error) {
       setDaySaveError('Nie udało się zapisać odpowiedzi. Spróbuj ponownie.')
       return
@@ -685,6 +695,8 @@ function AccountCalendar({ userId }: { userId: string }) {
     setSelectedDay(null)
     try { await Promise.all([loadAvailability(), loadUpcomingAvailability()]) }
     catch { setError('Odpowiedź zapisana. Nie udało się odświeżyć kalendarza.') }
+    } catch { setDaySaveError('Nie udało się zapisać odpowiedzi. Spróbuj ponownie.') }
+    finally { setSaving(false) }
   }
 
   const toggleDayProtection = async (day: string, protectedFromCleanup: boolean) => {

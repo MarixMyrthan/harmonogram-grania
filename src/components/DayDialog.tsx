@@ -70,9 +70,9 @@ export function DayDialog({
   }
 
   return (
-    <div className="dialog-backdrop" role="presentation" onMouseDown={onClose}>
+    <div className="dialog-backdrop" role="presentation" onMouseDown={() => { if (!busy && !protectionBusy) onClose() }}>
       <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="day-dialog-title" onMouseDown={(event) => event.stopPropagation()}>
-        <button className="icon-button dialog-close" type="button" onClick={onClose} aria-label="Zamknij">
+        <button className="icon-button dialog-close" type="button" onClick={onClose} disabled={busy || protectionBusy} aria-label="Zamknij">
           <X size={21} />
         </button>
         <p className="eyebrow">Odpowiedzi ekipy</p>

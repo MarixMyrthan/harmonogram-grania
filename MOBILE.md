@@ -106,3 +106,7 @@ Natywny AppWidgetProvider z własnym layoutem i mostem Capacitor. W ustawieniach
 ## Izolacja kont i synchronizacja
 
 Interfejs kalendarza jest montowany z kluczem identyfikatora zalogowanego użytkownika. Zmiana konta usuwa poprzedni stan React, czat, otwarte okna i subskrypcje; odświeżenie tokenu tego samego konta nie przebudowuje całej aplikacji. Początkowa weryfikacja aktywnego profilu poprzedza pokazanie danych grupy. Odmowa dostępu czyści lokalną kopię i widżet w trybie best effort. Żądania miesiąca mają licznik, by spóźniona odpowiedź nie nadpisała nowszego żądania. Dodatkowy test chroni logikę wspólnych terminów. Nadal wymagane są testy zmiany konta, awarii sieci, odświeżania sesji i reakcji na blokadę konta na urządzeniu.
+
+## Kontrole przed dystrybucją
+
+Zobacz RELEASE-CHECKLIST.md. CI weryfikuje identyfikator i wersję APK/IPA, integralność archiwum i osadzone zasoby WWW, dodaje BUILD-INFO.json, a także raportuje rzeczywiście rozwiązany lockfile i npm audit. Automatyczna publikacja wymaga pozytywnego wyniku audytu produkcyjnych zależności npm (brak high/critical); nie jest to pełny audyt bezpieczeństwa. Poprawiono także wyścigi odświeżania profili, propozycji i dostępności oraz czyszczenie kopii offline. Nadal potrzebne są testy na urządzeniach i podpisanie wersji dystrybucyjnych.

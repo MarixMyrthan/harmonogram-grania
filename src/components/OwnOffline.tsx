@@ -12,13 +12,14 @@ export function OwnOffline({ owner, fullScreen = false }: { owner: string; fullS
   const [snapshot, setSnapshot] = useState<OwnSnapshot | null>(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [ready, setReady] = useState(false)
   const live = useRef(false)
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     live.current = true
     let cancelled = false
-    void readOwnOffline(owner).then(value => { if (!cancelled) setSnapshot(value) }).catch(() => {
-      if (!cancelled) setMessage('Nie udało się odczytać kopii offline.')
+    void readOwnOffline(owner).then(value => { if (!cancelled) { setSnapshot(value); setReady(true) } }).catch(() => {
+      if (!cancelled) { setMessage('Nie udało się odczytać kopii offline.'); setReady(true) }
     })
     return () => { cancelled = true; live.current = false }
   }, [owner])
@@ -31,7 +32,7 @@ export function OwnOffline({ owner, fullScreen = false }: { owner: string; fullS
   }, [snapshot])
 
   const save = async () => {
-    if (!online || busy) return
+    if (!online || busy || !ready) return
     setBusy(true)
     setMessage('')
     try {
@@ -63,14 +64,15 @@ export function OwnOffline({ owner, fullScreen = false }: { owner: string; fullS
       <strong>Moje terminy offline</strong>
       <p>Zapisz wyłącznie własne odpowiedzi na najbliższe 90 dni. Szyfrowana kopia jest ważna 24 godziny; nie zawiera czatu ani danych grupy.</p>
       {!fullScreen && <div className="mobile-status-row">
-        <button type="button" className="secondary-button compact" disabled={!online || busy} onClick={() => void save()}>Zapisz / odśwież kopię</button>
+        <button type="button" className="secondary-button compact" disabled={!online || busy || !ready} onClick={() => void save()}>Zapisz / odśwież kopię</button>
         {snapshot && <button type="button" className="text-button" disabled={busy} onClick={() => void remove()}>Usuń kopię</button>}
       </div>}
       {snapshot && <p>Stan z {new Date(snapshot.savedAt).toLocaleString('pl-PL')}. Nie potwierdza dostępności grupy.</p>}
       {snapshot && (fullScreen || !online) && (
         snapshot.days.length ? <ul>{snapshot.days.map(item => <li key={item.day}>{longDateLabel(item.day)} — {statusLabels[item.status]}</li>)}</ul> : <p>Brak własnych odpowiedzi w zapisanym okresie.</p>
       )}
-      {fullScreen && !snapshot && <p>Brak ważnej kopii. Połącz się z internetem, aby pobrać dane.</p>}
+      {fullScreen && !ready && <p>Odczytywanie kopii…</p>}
+      {fullScreen && ready && !snapshot && <p>Brak ważnej kopii. Połącz się z internetem, aby pobrać dane.</p>}
       {message && <p role="status">{message}</p>}
     </section>
   )

@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       signed: ${{ steps.signing.outputs.enabled }}
+      audit_safe: ${{ steps.audit.outputs.safe }}
     timeout-minutes: 35
     env:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
@@ -43,6 +44,16 @@ jobs:
         run: npm ci
       - name: Install pinned Capacitor dependencies
         run: npm run mobile:deps
+      - name: Audit resolved npm dependencies
+        id: audit
+        run: python3 scripts/audit-mobile.py
+      - name: Upload dependency report
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-dependency-report
+          path: dependency-report/
+          if-no-files-found: error
+          retention-days: 30
       - name: Run calendar regression tests
         run: npm run test:mobile
       - name: Build packaged web interface
@@ -86,6 +97,7 @@ jobs:
           mkdir -p apk
           cp android/app/build/outputs/apk/debug/app-debug.apk apk/Harmonogram-Grania-debug.apk
           "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0/apksigner" verify --verbose apk/Harmonogram-Grania-debug.apk
+          python3 scripts/verify-mobile-package.py android apk/Harmonogram-Grania-debug.apk "$GITHUB_RUN_NUMBER" --aapt "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0/aapt"
           (cd apk && sha256sum Harmonogram-Grania-debug.apk > SHA256SUMS.txt)
       - name: Upload test APK
         uses: actions/upload-artifact@v4
@@ -140,6 +152,7 @@ jobs:
             --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
             --out release-apk/Harmonogram-Grania.apk "$RUNNER_TEMP/release-aligned.apk"
           "$tools/apksigner" verify --verbose --print-certs release-apk/Harmonogram-Grania.apk
+          python3 scripts/verify-mobile-package.py android release-apk/Harmonogram-Grania.apk "$GITHUB_RUN_NUMBER" --aapt "$tools/aapt"
           (cd release-apk && sha256sum Harmonogram-Grania.apk > SHA256SUMS.txt)
       - name: Upload signed release APK
         if: steps.signing.outputs.enabled == 'true'
@@ -152,7 +165,7 @@ jobs:
 
   publish:
     needs: build
-    if: needs.build.outputs.signed == 'true' && vars.ANDROID_PUBLISH_RELEASES == 'true' && github.ref == 'refs/heads/mobile'
+    if: needs.build.outputs.signed == 'true' && needs.build.outputs.audit_safe == 'true' && vars.ANDROID_PUBLISH_RELEASES == 'true' && github.ref == 'refs/heads/mobile'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -171,6 +184,6 @@ jobs:
           sha256sum --check SHA256SUMS.txt
           version="0.1.$BUILD_NUMBER"
           tag="android-v$version"
-          gh release create "$tag" "Harmonogram-Grania.apk" SHA256SUMS.txt \
+          gh release create "$tag" "Harmonogram-Grania.apk" SHA256SUMS.txt BUILD-INFO.json \
             --target "$GITHUB_SHA" --title "Android $version" \
             --notes "Podpisana wersja Android $version. Zainstaluj APK, aby zaktualizować aplikację." --latest
