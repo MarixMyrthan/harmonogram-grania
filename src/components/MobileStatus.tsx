@@ -118,17 +118,7 @@ export function useMobileStatus() {
     <p className="mobile-offline" role="status">Brak połączenia. Wyświetlane dane mogą być nieaktualne. Zapis wymaga internetu.</p>
   ) : null
   const settings = isNative ? (
-    <section className="settings-section mobile-status" aria-label="Ustawienia aplikacji mobilnej">
-      <h3>Ustawienia aplikacji mobilnej</h3>
-      <div className="mobile-status-row">
-        {version && <span>Wersja {version}</span>}
-        {isAndroid && (
-          <button type="button" className="text-button" disabled={!online || checking || !version} onClick={() => void check(true)}>
-            {checking ? 'Sprawdzanie…' : 'Sprawdź aktualizacje'}
-          </button>
-        )}
-      </div>
-      <div className="mobile-settings">
+    <div className="mobile-settings">
       <label className="mobile-haptics">
         <input type="checkbox" checked={haptics} onChange={event => {
           const enabled = event.target.checked
@@ -139,15 +129,26 @@ export function useMobileStatus() {
         Wibracje przy zapisie i JACKPOT
       </label>
       <NativeLockSettings />
-      </div>
-      {message && <p role="status">{message}</p>}
-      {update && (
-        <div className="mobile-update" role="status">
-          <strong>Dostępna wersja {update}</strong>
-          <button className="secondary-button compact" type="button" onClick={() => void Browser.open({ url: releasesPage }).catch(() => setMessage('Nie udało się otworzyć GitHub Releases.'))}>Pobierz z GitHub</button>
-        </div>
-      )}
-    </section>
+    </div>
   ) : null
-  return { settings, offlineNotice, updateAvailable: isNative && Boolean(update) }
+
+  const updatePanel = isNative ? (
+    <div className="mobile-status mobile-update-panel">
+      <p>Zainstalowana wersja: <strong>{version || 'Odczytywanie…'}</strong></p>
+      {isAndroid ? <>
+        <button type="button" className="secondary-button" disabled={!online || checking || !version} onClick={() => void check(true)}>
+          {checking ? 'Sprawdzanie…' : 'Sprawdź aktualizacje'}
+        </button>
+        {!online && <p role="status">Brak połączenia z internetem.</p>}
+        {message && <p role="status">{message}</p>}
+        {update && (
+          <div className="mobile-update" role="status">
+            <strong>Dostępna wersja {update}</strong>
+            <button className="secondary-button compact" type="button" onClick={() => void Browser.open({ url: releasesPage }).catch(() => setMessage('Nie udało się otworzyć GitHub Releases.'))}>Pobierz z GitHub</button>
+          </div>
+        )}
+      </> : <p>Kanał dystrybucji iOS nie został jeszcze skonfigurowany. Sprawdzanie aktualizacji będzie dostępne po jego uruchomieniu.</p>}
+    </div>
+  ) : null
+  return { settings, updatePanel, offlineNotice, updateAvailable: isAndroid && Boolean(update) }
 }

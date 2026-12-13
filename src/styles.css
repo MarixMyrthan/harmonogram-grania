@@ -1169,3 +1169,24 @@ html[data-platform='ios'] :is(input, textarea, select) { font-size: max(16px, 1e
 .backend-status-card p { margin: 0; }
 .backend-status-card .backend-contact { text-decoration: none; justify-content: center; text-align: center; width: 100%; }
 .backend-status-card small { color: var(--muted); }
+
+/* Mobile-only controls: separate updates from profile preferences. */
+.mobile-update-trigger { position: relative; flex: 0 0 auto; color: var(--primary); }
+.mobile-update-trigger .mobile-update-dot { right: 3px; top: 3px; }
+.mobile-updates-dialog { width: min(100%, 440px); }
+.mobile-update-panel { gap: .85rem; margin-bottom: 0; }
+.mobile-update-panel > .secondary-button { justify-self: start; }
+.profile-mobile-section .profile-mobile-toggle { width: 100%; justify-content: space-between; text-align: left; }
+.profile-mobile-section .mobile-settings { gap: .85rem; padding: .3rem 0; border: 0; }
+.mobile-chevron-open { transform: rotate(180deg); }
+@media (max-width: 720px) {
+  html[data-platform] .topbar { gap: .4rem; flex-wrap: wrap; height: auto; padding-bottom: .35rem; padding-top: .35rem; }
+  html[data-platform='ios'] .topbar { padding-top: max(.35rem, env(safe-area-inset-top)); }
+  html[data-platform] .brand-and-chat { flex-wrap: nowrap; gap: .35rem; }
+  html[data-platform] .topbar-actions { gap: .35rem; margin-left: auto; }
+  html[data-platform] .brand-inline > span { display: none; }
+  html[data-platform] :is(.chat-trigger, .ideas-trigger, .mobile-update-trigger) { width: 40px; height: 40px; padding: 0; justify-content: center; flex: 0 0 auto; }
+  html[data-platform] .goku-secret-trigger { width: 48px; height: 48px; }
+  html[data-platform] .goku-secret-icon { width: 42px; height: 42px; transform: none; }
+  html[data-platform] .goku-hold-ring { width: 52px; height: 52px; }
+}

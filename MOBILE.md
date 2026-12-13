@@ -125,3 +125,7 @@ W aplikacji mobilnej wersja, ręczne sprawdzanie aktualizacji, haptyka, i blokad
 ## Wycofanie widżetu
 
 Widżet usunięto z Androida i iOS, wraz z rozszerzeniem WidgetKit, generatorem App Group i wariantem basic. CI tworzy jedno niepodpisane IPA `Harmonogram-Grania-iOS-unsigned`, bez rozszerzeń. Nie potrzeba App Group; podpis aplikacji i test instalacji nadal są wymagane. Identyfikatory aplikacji, podpis Android i istniejące dane pozostają bez zmian. Launcher może wymagać ręcznego usunięcia pozostałości wcześniej przypiętego widżetu.
+
+## Rozdzielenie ustawień i aktualizacji
+
+Na dole okna profilu znajduje się domyślnie zwinięty przycisk „Ustawienia aplikacji mobilnej” (haptyka i blokada aplikacji). Obok żółtej żarówki w nagłówku natywnej aplikacji znajduje się osobny przycisk Aktualizacje (ikona pobierania). Otwiera okno z numerem wersji, ręcznym sprawdzaniem Android oraz pobieraniem wydania. Kropka dostępnej aktualizacji jest przy nowym przycisku, nie przy kole zębatym. Automatyczne sprawdzanie Android nadal działa. W iOS okno podaje numer wersji i informację o braku skonfigurowanego kanału dystrybucji. Bez zmian w wersji WWW.

@@ -6,7 +6,7 @@ import { useMobileStatus } from './components/MobileStatus'
 import { useNativeLifecycle, NATIVE_RESUME_EVENT } from './lib/nativeLifecycle'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { CalendarDays, ChevronLeft, ChevronRight, Lightbulb, LogOut, MessageCircle, RefreshCw, Settings, ShieldCheck, UsersRound } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Download, X, Lightbulb, LogOut, MessageCircle, RefreshCw, Settings, ShieldCheck, UsersRound } from 'lucide-react'
 import { AdminPanel } from './components/AdminPanel'
 import { AuthScreen } from './components/AuthScreen'
 import { Avatar } from './components/Avatar'
@@ -124,6 +124,7 @@ function AccountCalendar({ userId }: { userId: string }) {
   const [protectedDays, setProtectedDays] = useState<string[]>([])
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [updatesOpen, setUpdatesOpen] = useState(false)
   const [adminOpen, setAdminOpen] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
   const [ideasOpen, setIdeasOpen] = useState(false)
@@ -529,6 +530,7 @@ function AccountCalendar({ userId }: { userId: string }) {
     if (ideasOpen) { setIdeasOpen(false); return true }
     if (chatOpen) { setChatOpen(false); return true }
     if (adminOpen) { setAdminOpen(false); return true }
+    if (updatesOpen) { setUpdatesOpen(false); return true }
     if (profileOpen) { setProfileOpen(false); return true }
     if (selectedDay) {
       if (!saving && !protectionBusy) setSelectedDay(null)
@@ -536,7 +538,7 @@ function AccountCalendar({ userId }: { userId: string }) {
     }
     return false
   }, [secretVideoActive, finishSecretVideo, secretImageActive, closeSecretImage, secretPanelOpen,
-    ideasOpen, chatOpen, adminOpen, profileOpen, selectedDay, saving, protectionBusy])
+    ideasOpen, chatOpen, adminOpen, profileOpen, updatesOpen, selectedDay, saving, protectionBusy])
 
   useNativeLifecycle(handleNativeBack)
 
@@ -762,6 +764,13 @@ function AccountCalendar({ userId }: { userId: string }) {
           <button className="ideas-trigger" type="button" onClick={() => setIdeasOpen(true)}>
             <Lightbulb size={18} /><span>Gry – głosowanie</span>
           </button>
+          {mobile.updatePanel && (
+            <button className="icon-button mobile-update-trigger" type="button" onClick={() => setUpdatesOpen(true)}
+              aria-label={mobile.updateAvailable ? "Aktualizacje — dostępna nowa wersja" : "Aktualizacje"} title="Aktualizacje">
+              <Download size={18} />
+              {mobile.updateAvailable && <span className="mobile-update-dot" aria-hidden="true" />}
+            </button>
+          )}
         </div>
         <div className="topbar-actions">
           {isAdmin && (
@@ -770,12 +779,11 @@ function AccountCalendar({ userId }: { userId: string }) {
             </button>
           )}
           {currentProfile && (
-            <button className="profile-button" type="button" onClick={() => setProfileOpen(true)} aria-label={mobile.updateAvailable ? "Ustawienia — dostępna aktualizacja" : "Ustawienia profilu"}>
+            <button className="profile-button" type="button" onClick={() => setProfileOpen(true)} aria-label="Ustawienia profilu">
               <Avatar profile={currentProfile} size="small" />
               <span>{currentProfile.display_name}</span>
               <span className="profile-settings-icon">
                 <Settings size={17} />
-                {mobile.updateAvailable && <span className="mobile-update-dot" aria-hidden="true" />}
               </span>
             </button>
           )}
@@ -854,6 +862,16 @@ function AccountCalendar({ userId }: { userId: string }) {
           onSave={saveDay}
           onToggleProtection={(protectedFromCleanup) => void toggleDayProtection(selectedDay, protectedFromCleanup)}
         />
+      )}
+
+      {updatesOpen && mobile.updatePanel && (
+        <div className="dialog-backdrop" role="presentation" onMouseDown={() => setUpdatesOpen(false)}>
+          <section className="dialog mobile-updates-dialog" role="dialog" aria-modal="true" aria-labelledby="mobile-updates-title" onMouseDown={event => event.stopPropagation()}>
+            <button className="icon-button dialog-close" type="button" onClick={() => setUpdatesOpen(false)} aria-label="Zamknij"><X size={21} /></button>
+            <h2 id="mobile-updates-title">Aktualizacje aplikacji</h2>
+            {mobile.updatePanel}
+          </section>
+        </div>
       )}
 
       {profileOpen && currentProfile && (

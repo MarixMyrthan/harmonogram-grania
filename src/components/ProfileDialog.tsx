@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Camera, Check, Copy, ImageUp, KeyRound, Save, Trash2, UserRound, X } from 'lucide-react'
+import { Camera, Check, ChevronDown, Copy, ImageUp, KeyRound, Save, Trash2, UserRound, X } from 'lucide-react'
 import { Avatar } from './Avatar'
 import { AvatarCropper, type AvatarCropperHandle } from './AvatarCropper'
 import { isValidPin, normalizePin } from '../lib/auth'
@@ -24,6 +24,7 @@ export function ProfileDialog({ profile, onClose, onProfileUpdated, mobileSettin
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false)
   const cropperRef = useRef<AvatarCropperHandle>(null)
 
   useEffect(() => {
@@ -180,7 +181,6 @@ export function ProfileDialog({ profile, onClose, onProfileUpdated, mobileSettin
         <p className="eyebrow">Twoje konto</p>
         <h2 id="profile-dialog-title">{mobileSettings ? "Ustawienia" : "Ustawienia profilu"}</h2>
 
-        {mobileSettings}
 
         <div className="player-code-card">
           <div>
@@ -254,6 +254,17 @@ export function ProfileDialog({ profile, onClose, onProfileUpdated, mobileSettin
         </form>
 
         {message && <p className="form-message" role="status">{message}</p>}
+        {mobileSettings && (
+          <section className="settings-section profile-mobile-section">
+            <button type="button" className="secondary-button profile-mobile-toggle" aria-expanded={mobileSettingsOpen}
+              aria-controls="profile-mobile-settings" onClick={() => setMobileSettingsOpen(value => !value)}>
+              Ustawienia aplikacji mobilnej <ChevronDown size={18} className={mobileSettingsOpen ? 'mobile-chevron-open' : undefined} />
+            </button>
+            <div id="profile-mobile-settings" hidden={!mobileSettingsOpen}>
+              {mobileSettingsOpen && mobileSettings}
+            </div>
+          </section>
+        )}
       </section>
     </div>
   )
