@@ -7,7 +7,7 @@ interface ScheduleWidgetPlugin {
   isAvailable(): Promise<{ available: boolean }>
 }
 const platform = Capacitor.getPlatform()
-export const hasScheduleWidget = Capacitor.isNativePlatform() && (platform === 'android' || platform === 'ios')
+export const hasScheduleWidget = Capacitor.isNativePlatform() && (platform === 'android' || (platform === 'ios' && Capacitor.isPluginAvailable('ScheduleWidget')))
 export const isIosWidget = platform === 'ios'
 const widget = registerPlugin<ScheduleWidgetPlugin>('ScheduleWidget')
 export async function widgetAvailable() {

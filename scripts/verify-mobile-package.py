@@ -13,6 +13,7 @@ parser.add_argument("platform", choices=("android", "ios"))
 parser.add_argument("archive", type=Path)
 parser.add_argument("number", type=int)
 parser.add_argument("--aapt")
+parser.add_argument("--without-widget", action="store_true", help="Verify basic iOS package without app extensions")
 args = parser.parse_args()
 config = json.loads(Path("capacitor.config.json").read_text())
 version = f"0.1.{args.number}"
@@ -41,14 +42,17 @@ with zipfile.ZipFile(args.archive) as z:
         require(str(info.get("CFBundleVersion")) == build, "iOS build number mismatch")
         require(prefix + info.get("CFBundleExecutable", "") in names, "Missing iOS executable")
         require(bool(info.get("NSFaceIDUsageDescription")), "Missing Face ID usage description")
-        widget_prefix = prefix + "PlugIns/ScheduleWidget.appex/"
-        require(widget_prefix + "Info.plist" in names, "Missing WidgetKit extension")
-        widget = plistlib.loads(z.read(widget_prefix + "Info.plist"))
-        require(widget.get("CFBundleIdentifier") == config["appId"] + ".widget", "Widget identifier mismatch")
-        require(str(widget.get("CFBundleShortVersionString")) == version, "Widget version mismatch")
-        require(str(widget.get("CFBundleVersion")) == build, "Widget build number mismatch")
-        require(widget.get("NSExtension", {}).get("NSExtensionPointIdentifier") == "com.apple.widgetkit-extension", "Invalid WidgetKit extension")
-        require(widget_prefix + widget.get("CFBundleExecutable", "") in names, "Missing WidgetKit executable")
+        if args.without_widget:
+            require(not any(name.startswith(prefix + "PlugIns/") and ".appex/" in name for name in names), "Unexpected extension in basic iOS build")
+        else:
+            widget_prefix = prefix + "PlugIns/ScheduleWidget.appex/"
+            require(widget_prefix + "Info.plist" in names, "Missing WidgetKit extension")
+            widget = plistlib.loads(z.read(widget_prefix + "Info.plist"))
+            require(widget.get("CFBundleIdentifier") == config["appId"] + ".widget", "Widget identifier mismatch")
+            require(str(widget.get("CFBundleShortVersionString")) == version, "Widget version mismatch")
+            require(str(widget.get("CFBundleVersion")) == build, "Widget build number mismatch")
+            require(widget.get("NSExtension", {}).get("NSExtensionPointIdentifier") == "com.apple.widgetkit-extension", "Invalid WidgetKit extension")
+            require(widget_prefix + widget.get("CFBundleExecutable", "") in names, "Missing WidgetKit executable")
 
 digest = hashlib.sha256()
 with args.archive.open("rb") as file:
@@ -56,6 +60,7 @@ with args.archive.open("rb") as file:
         digest.update(block)
 metadata = {
     "platform": args.platform, "applicationId": config["appId"],
+    "variant": ("basic" if args.without_widget else "widget") if args.platform == "ios" else "android",
     "version": version, "build": build,
     "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
     "archive": args.archive.name, "bytes": args.archive.stat().st_size,

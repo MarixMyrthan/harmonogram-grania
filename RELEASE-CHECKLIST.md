@@ -24,3 +24,7 @@
 | iOS | Podpisana instalacja, powyższe funkcje dostępne na iOS, Face ID, safe area |
 
 Nie włączać ANDROID_PUBLISH_RELEASES przed testami i konfiguracją klucza. IPA z CI jest niepodpisane. Widżet iOS jest osadzany w niepodpisanym IPA; wymaga App Group i podpisu obu targetów. Push nadal wymaga konfiguracji uprawnień, dostawców i testowego wdrożenia. Produkcyjne strony i bazy nie są zmieniane w tej gałęzi.
+
+## Pierwszy test instalacji na iOS
+
+Na początek można użyć wariantu basic bez widżetu, aby oddzielić test logowania i głównych funkcji od konfiguracji Apple App Group. Pełny wariant WidgetKit wymaga osobnego sprawdzenia podpisu rozszerzenia oraz odświeżania daty. Nie uznawać testu basic za test widżetu. Oba IPA z CI są niepodpisane; test instalacji zależy od wybranej metody podpisywania i konta Apple. Wersja basic nie stanowi obejścia wymagania prawidłowego podpisu.
