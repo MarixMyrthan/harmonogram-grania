@@ -1157,3 +1157,8 @@ html[data-platform='ios'] :is(input, textarea, select) { font-size: max(16px, 1e
 .native-lock-screen .auth-card { display: grid; gap: .9rem; }
 .native-lock-settings { display: grid; gap: .35rem; }
 .native-lock-settings > button { justify-self: start; }
+
+.own-offline { display: grid; gap: .55rem; margin-bottom: .85rem; padding: .8rem; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.own-offline p, .own-offline li { font-size: .85rem; color: var(--muted); margin: 0; }
+.own-offline ul { padding-left: 1.25rem; margin: .25rem 0; max-height: 45dvh; overflow-y: auto; }
+.own-offline li { padding: .35rem 0; }

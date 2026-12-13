@@ -1,3 +1,6 @@
+import { OwnOffline } from './components/OwnOffline'
+import { clearOwnOffline } from './lib/ownOfflineStorage'
+import { useNativeOnline } from './lib/nativeOnline'
 import { successHaptic } from './lib/haptics'
 import { MobileStatus } from './components/MobileStatus'
 import { useNativeLifecycle, NATIVE_RESUME_EVENT } from './lib/nativeLifecycle'
@@ -76,6 +79,7 @@ async function attachAvatarUrls(rawProfiles: Profile[]): Promise<Profile[]> {
 }
 
 export default function App() {
+  const online = useNativeOnline()
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [month, setMonth] = useState(startOfMonth(new Date()))
@@ -196,6 +200,7 @@ export default function App() {
       setAuthReady(true)
     })
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (_event === 'SIGNED_OUT') void clearOwnOffline().catch(() => {})
       setSession(nextSession)
       if (nextSession) setNewCode(sessionStorage.getItem('new-player-code'))
     })
@@ -457,7 +462,7 @@ export default function App() {
   }, [session])
 
   const loadAll = useCallback(async () => {
-    if (!session) return
+    if (!session || !navigator.onLine) return
     setLoading(true)
     setError(null)
     try {
@@ -679,6 +684,12 @@ export default function App() {
   if (!isSupabaseConfigured) return <SetupError />
   if (!authReady) return <LoadingScreen />
   if (!session) return <AuthScreen />
+  if (!online && profiles.length === 0) return (
+    <main className="auth-page">
+      <OwnOffline key={session.user.id} owner={session.user.id} fullScreen />
+      <button className="secondary-button" type="button" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Wyloguj</button>
+    </main>
+  )
   if (loading && profiles.length === 0) return <LoadingScreen />
   if (!loading && !error && profiles.length === 0) return <AccessDenied />
 
@@ -719,6 +730,7 @@ export default function App() {
 
       <main className="main-content">
         <MobileStatus />
+        <OwnOffline key={session.user.id} owner={session.user.id} />
         {newCode && (
           <aside className="welcome-banner">
             <div>

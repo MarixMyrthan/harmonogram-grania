@@ -33,3 +33,13 @@ test('calendar grid starts Monday and contains each day once', () => {
   assert.equal(days[0], '2026-12-01')
   assert.equal(days.at(-1), '2026-12-31')
 })
+
+import { readSnapshot, SNAPSHOT_TTL } from '../src/lib/offlineSnapshot.ts'
+test('offline copy is isolated to owner and expires after 24 hours', () => {
+  const raw = JSON.stringify({ owner: 'a', savedAt: 1000, days: [{ day: '2026-12-13', status: 'available' }] })
+  assert.equal(readSnapshot(raw, 'a', 1000).days.length, 1)
+  assert.equal(readSnapshot(raw, 'b', 1000), null)
+  assert.equal(readSnapshot(raw, 'a', 1000 + SNAPSHOT_TTL), null)
+  assert.equal(readSnapshot(raw, 'a', 999), null)
+  assert.equal(readSnapshot('not json', 'a', 1000), null)
+})
