@@ -96,6 +96,7 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [daySaveError, setDaySaveError] = useState<string | null>(null)
   const [protectionBusy, setProtectionBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -610,7 +611,8 @@ export default function App() {
   )
 
   const saveDay = async (status: AvailabilityStatus | null, note: string) => {
-    if (!session || !selectedDay) return
+    if (!session || !selectedDay || saving) return
+    setDaySaveError(null)
     setSaving(true)
     setError(null)
     const existing = availability.find((entry) => entry.day === selectedDay && entry.user_id === session.user.id)
@@ -631,12 +633,13 @@ export default function App() {
 
     setSaving(false)
     if (result.error) {
-      setError('Nie udało się zapisać odpowiedzi.')
+      setDaySaveError('Nie udało się zapisać odpowiedzi. Spróbuj ponownie.')
       return
     }
     successHaptic()
-    await Promise.all([loadAvailability(), loadUpcomingAvailability()])
     setSelectedDay(null)
+    try { await Promise.all([loadAvailability(), loadUpcomingAvailability()]) }
+    catch { setError('Odpowiedź zapisana. Nie udało się odświeżyć kalendarza.') }
   }
 
   const toggleDayProtection = async (day: string, protectedFromCleanup: boolean) => {
@@ -754,7 +757,7 @@ export default function App() {
             currentUserId={session.user.id}
             protectedDays={protectedDays}
             showProtectionMarks={isAdmin}
-            onSelectDay={setSelectedDay}
+            onSelectDay={day => { setDaySaveError(null); setSelectedDay(day) }}
           />
 
           <div className="legend">
@@ -768,6 +771,8 @@ export default function App() {
 
       {selectedDay && (
         <DayDialog
+          key={selectedDay}
+          saveError={daySaveError}
           day={selectedDay}
           profiles={profiles}
           availability={selectedAvailability}

@@ -1,3 +1,4 @@
+import { useNativeOnline } from '../lib/nativeOnline'
 import { NATIVE_RESUME_EVENT } from '../lib/nativeLifecycle'
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MessageCircle, RefreshCw, Send, X } from 'lucide-react'
@@ -21,6 +22,7 @@ function formatTime(value: string): string {
 }
 
 export function ChatPanel({ profiles, currentUserId, onClose }: ChatPanelProps) {
+  const online = useNativeOnline()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
   const [loading, setLoading] = useState(true)
@@ -80,7 +82,7 @@ export function ChatPanel({ profiles, currentUserId, onClose }: ChatPanelProps) 
   const sendMessage = async (event?: FormEvent) => {
     event?.preventDefault()
     const message = draft.trim()
-    if (!message || sending) return
+    if (!message || sending || !online) return
 
     setSending(true)
     setError(null)
@@ -148,6 +150,7 @@ export function ChatPanel({ profiles, currentUserId, onClose }: ChatPanelProps) 
           <div ref={bottomRef} />
         </div>
 
+        {!online && <p className="form-message" role="status">Brak internetu. Wiadomość nie zostanie wysłana automatycznie.</p>}
         {error && <p className="form-message" role="status">{error}</p>}
 
         <form className="chat-composer" onSubmit={(event) => void sendMessage(event)}>
@@ -163,7 +166,7 @@ export function ChatPanel({ profiles, currentUserId, onClose }: ChatPanelProps) 
             />
             <small className="character-count">Enter — wyślij · Shift+Enter — nowa linia · {draft.length}/500</small>
           </label>
-          <button className="primary-button" type="submit" disabled={sending || !draft.trim()}>
+          <button className="primary-button" type="submit" disabled={sending || !draft.trim() || !online}>
             <Send size={18} /> {sending ? 'Wysyłanie…' : 'Wyślij'}
           </button>
         </form>
