@@ -54,6 +54,8 @@ jobs:
           test -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/platforms/android-36"
       - name: Generate Android project
         run: npm run android:add
+      - name: Generate project-specific launcher icons
+        run: python3 scripts/native-branding.py android
       - name: Sync packaged assets
         run: npx --no-install cap sync android
       - name: Set Android build version

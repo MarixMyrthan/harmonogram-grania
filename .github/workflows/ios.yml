@@ -51,13 +51,18 @@ jobs:
           pod --version
       - name: Generate iOS project with CocoaPods
         run: npm run ios:add
+      - name: Generate project-specific app icon
+        run: python3 scripts/native-branding.py ios
       - name: Sync packaged assets
         run: npx --no-install cap sync ios
       - name: Build unsigned iPhone app
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App \
             -configuration Release -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/ios-build" \
+            MARKETING_VERSION="0.1.$BUILD_NUMBER" CURRENT_PROJECT_VERSION="$((1000 + BUILD_NUMBER))" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Package unsigned device build
         run: |

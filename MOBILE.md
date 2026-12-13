@@ -66,3 +66,9 @@ Wyczyść schowek, przechowuj zaszyfrowaną kopię klucza i hasła poza repozyto
 ## Bezpłatny test iPhone z Windows (AltStore Classic)
 
 Pobierz artefakt iOS unsigned, rozpakuj ZIP. Zainstaluj AltServer według oficjalnego poradnika https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows. Podłącz iPhone, zainstaluj AltStore Classic przez AltServer, w My Apps wybierz + i wskaż IPA. Postępuj według komunikatów iOS dotyczących zaufania i trybu deweloperskiego. AltStore podpisuje aplikację własnym kontem Apple użytkownika; darmowy podpis wymaga odnowienia co 7 dni. Nie przekazuj nikomu swojego hasła Apple. Nie potwierdzono jeszcze zgodności naszego IPA z tym narzędziem na fizycznym iPhonie. W przypadku dystrybucji wielu osobom rozważ TestFlight po konfiguracji płatnego programu Apple i podpisu.
+
+## Integracja mobilna i identyfikacja aplikacji
+
+Dodano plugin @capacitor/app 8.0.0. Wersja Android zamyka kolejno aktywne okna i minimalizuje aplikację na ekranie głównym. Android/iOS odświeżają kalendarz, propozycje oraz otwarty czat po powrocie z tła lub odzyskaniu połączenia. Nie oznacza to obsługi offline ani powiadomień w tle.
+
+Skrypt scripts/native-branding.py generuje własny fioletowy kalendarz z kontrolerem w natywnych zasobach po utworzeniu projektu. To wstępna ikona, bez nowego splash screena. Przy lokalnym budowaniu uruchom python scripts/native-branding.py android (lub ios na Macu) po poleceniu add. Przed scaleniem do main należy zaktualizować lockfile; na gałęzi mobilnej wykonaj npm run mobile:deps przed kompilacją WWW lub natywną. Kompilacja iOS ustawia też marketingową wersję i build number z numeru workflow.

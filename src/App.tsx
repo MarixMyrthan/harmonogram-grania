@@ -1,3 +1,4 @@
+import { useNativeLifecycle, NATIVE_RESUME_EVENT } from './lib/nativeLifecycle'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { CalendarDays, ChevronLeft, ChevronRight, Lightbulb, LogOut, MessageCircle, RefreshCw, Settings, ShieldCheck, UsersRound } from 'lucide-react'
@@ -463,6 +464,36 @@ export default function App() {
   }, [loadAvailability, loadIdeas, loadProfiles, loadUpcomingAvailability, session])
 
   useEffect(() => { void loadAll() }, [loadAll])
+
+  // Native Back closes the visible overlay first; on the main screen it minimizes.
+  const handleNativeBack = useCallback(() => {
+    if (secretVideoActive) { finishSecretVideo(); return true }
+    if (secretImageActive) { closeSecretImage(); return true }
+    if (secretPanelOpen) { setSecretPanelOpen(false); return true }
+    if (ideasOpen) { setIdeasOpen(false); return true }
+    if (chatOpen) { setChatOpen(false); return true }
+    if (adminOpen) { setAdminOpen(false); return true }
+    if (profileOpen) { setProfileOpen(false); return true }
+    if (selectedDay) {
+      if (!saving && !protectionBusy) setSelectedDay(null)
+      return true
+    }
+    return false
+  }, [secretVideoActive, finishSecretVideo, secretImageActive, closeSecretImage, secretPanelOpen,
+    ideasOpen, chatOpen, adminOpen, profileOpen, selectedDay, saving, protectionBusy])
+
+  useNativeLifecycle(handleNativeBack)
+
+  useEffect(() => {
+    if (!session) return
+    const refresh = () => {
+      void loadAll()
+      if (isAdmin) void loadProtectedDays()
+    }
+    window.addEventListener(NATIVE_RESUME_EVENT, refresh)
+    return () => window.removeEventListener(NATIVE_RESUME_EVENT, refresh)
+  }, [session, loadAll, isAdmin, loadProtectedDays])
+
 
   useEffect(() => {
     if (!session) return

@@ -1,3 +1,4 @@
+import { NATIVE_RESUME_EVENT } from '../lib/nativeLifecycle'
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MessageCircle, RefreshCw, Send, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -46,6 +47,12 @@ export function ChatPanel({ profiles, currentUserId, onClose }: ChatPanelProps) 
   }, [])
 
   useEffect(() => { void loadMessages() }, [loadMessages])
+  useEffect(() => {
+    const refresh = () => void loadMessages()
+    window.addEventListener(NATIVE_RESUME_EVENT, refresh)
+    return () => window.removeEventListener(NATIVE_RESUME_EVENT, refresh)
+  }, [loadMessages])
+
 
   useEffect(() => {
     const channel = supabase
