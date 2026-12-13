@@ -5,7 +5,7 @@ import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { BiometricAuth, AndroidBiometryStrength } from '@aparajita/capacitor-biometric-auth'
 import { Fingerprint, LockKeyhole } from 'lucide-react'
-import { supabase } from '../lib/supabase'
+import { signOutWithPush } from '../lib/nativePush'
 
 const native = Capacitor.isNativePlatform()
 const KEY = 'harmonogram:app-lock'
@@ -88,7 +88,7 @@ export function NativeAppLock({ children }: { children: ReactNode }) {
     setBusy(true)
     setMessage('')
     try {
-      const { error } = await supabase.auth.signOut({ scope: 'local' })
+      const { error } = await signOutWithPush('local')
       if (error) throw error
       await Promise.allSettled([clearWidget(), clearOwnOffline()])
       // The lock is independent of the server PIN; recovery cannot reveal

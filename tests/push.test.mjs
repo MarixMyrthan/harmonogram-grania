@@ -57,3 +57,18 @@ test('worker rechecks recipient and never sends cancelled claim', async()=>{
   assert.deepEqual(finished.map(x=>x.p_result),['cancelled','sent'])
   assert.ok(finished.every(x=>x.p_sent_token===null))
 })
+
+import { readPushRegistration, emptyPushPreferences, wantsPush } from '../src/lib/pushPreferences.ts'
+test('push preferences are opt-in and retain no token', () => {
+  const prefs = emptyPushPreferences()
+  assert.equal(wantsPush(prefs), false)
+  const owner = '12345678-1234-4234-8234-123456789abc'
+  const installationId = '12345678-1234-4234-8234-123456789abd'
+  const raw = { owner, installationId, preferences: {...prefs,jackpot:true}, confirmedAt: 0, token:'not persisted' }
+  const value = readPushRegistration(JSON.stringify(raw))
+  assert.equal(wantsPush(value.preferences), true)
+  assert.equal(value.confirmedAt, 0)
+  assert.ok(!Object.hasOwn(value, 'token'))
+  assert.equal(readPushRegistration(JSON.stringify({...raw,owner:'invalid'})),null)
+  assert.equal(readPushRegistration(JSON.stringify({...raw,preferences:{...prefs,chat:'yes'}})),null)
+})

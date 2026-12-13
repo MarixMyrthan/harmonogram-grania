@@ -1,3 +1,4 @@
+import { logoutFromCalendar } from './lib/nativePush'
 import { clearWidget } from './lib/scheduleWidget'
 import { OwnOffline } from './components/OwnOffline'
 import { clearOwnOffline } from './lib/ownOfflineStorage'
@@ -55,7 +56,7 @@ function AccessDenied() {
         <UsersRound size={36} />
         <h1>Brak dostępu do kalendarza</h1>
         <p>Konto jest nieaktywne albo nie ma przypisanego profilu. Skontaktuj się z administratorem grupy.</p>
-        <button className="secondary-button" type="button" onClick={() => void supabase.auth.signOut()}>
+        <button className="secondary-button" type="button" onClick={() => void logoutFromCalendar()}>
           <LogOut size={18} /> Wyloguj się
         </button>
       </section>
@@ -734,7 +735,7 @@ function AccountCalendar({ userId }: { userId: string }) {
   if (!online && !membershipChecked) return (
     <main className="auth-page">
       <OwnOffline key={userId} owner={userId} fullScreen />
-      <button className="secondary-button" type="button" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Wyloguj</button>
+      <button className="secondary-button" type="button" onClick={() => void logoutFromCalendar('local')}>Wyloguj</button>
     </main>
   )
   if (!membershipChecked) {
@@ -743,7 +744,7 @@ function AccountCalendar({ userId }: { userId: string }) {
       <h1>Nie udało się zweryfikować konta</h1>
       <p>{error}</p>
       <button className="secondary-button" type="button" disabled={loading} onClick={() => void loadAll()}>Spróbuj ponownie</button>
-      <button className="secondary-button" type="button" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Wyloguj</button>
+      <button className="secondary-button" type="button" onClick={() => void logoutFromCalendar('local')}>Wyloguj</button>
     </section></main>
   }
   if (!currentProfile) return <AccessDenied />
@@ -779,12 +780,12 @@ function AccountCalendar({ userId }: { userId: string }) {
               <Settings size={17} />
             </button>
           )}
-          <button className="icon-button" type="button" onClick={() => void supabase.auth.signOut()} aria-label="Wyloguj" title="Wyloguj"><LogOut size={20} /></button>
+          <button className="icon-button" type="button" onClick={() => void logoutFromCalendar()} aria-label="Wyloguj" title="Wyloguj"><LogOut size={20} /></button>
         </div>
       </header>
 
       <main className="main-content">
-        <MobileStatus />
+        <MobileStatus owner={userId} />
         <OwnOffline key={userId} owner={userId} />
         {newCode && (
           <aside className="welcome-banner">
