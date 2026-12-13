@@ -1,3 +1,5 @@
+import { clearWidget } from '../lib/scheduleWidget'
+import { clearOwnOffline } from '../lib/ownOfflineStorage'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { App } from '@capacitor/app'
@@ -88,6 +90,7 @@ export function NativeAppLock({ children }: { children: ReactNode }) {
     try {
       const { error } = await supabase.auth.signOut({ scope: 'local' })
       if (error) throw error
+      await Promise.allSettled([clearWidget(), clearOwnOffline()])
       // The lock is independent of the server PIN; recovery cannot reveal
       // the previous session without reauthentication.
       localStorage.setItem(KEY, 'off')

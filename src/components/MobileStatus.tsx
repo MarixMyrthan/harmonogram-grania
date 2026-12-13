@@ -1,3 +1,4 @@
+import { WidgetSettings } from './WidgetSettings'
 import { NativeLockSettings } from './NativeAppLock'
 import { hapticsEnabled, setHapticsEnabled, successHaptic } from '../lib/haptics'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -125,6 +126,8 @@ export function MobileStatus() {
           </button>
         )}
       </div>
+      <details className="mobile-settings">
+        <summary>Ustawienia aplikacji mobilnej</summary>
       <label className="mobile-haptics">
         <input type="checkbox" checked={haptics} onChange={event => {
           const enabled = event.target.checked
@@ -135,6 +138,8 @@ export function MobileStatus() {
         Wibracje przy zapisie i JACKPOT
       </label>
       <NativeLockSettings />
+      <WidgetSettings />
+      </details>
       {message && <p role="status">{message}</p>}
       {update && (
         <div className="mobile-update" role="status">

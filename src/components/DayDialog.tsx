@@ -1,3 +1,4 @@
+import { WidgetSettings } from './WidgetSettings'
 import { useNativeOnline } from '../lib/nativeOnline'
 import { DayCalendarExport } from './DayCalendarExport'
 import { DayReminder } from './DayReminder'
@@ -124,6 +125,7 @@ export function DayDialog({
         )}
 
         <DayReminder key={day} day={day} />
+        <WidgetSettings key={'widget-' + day} day={day} />
         <DayCalendarExport key={'calendar-' + day} day={day} />
 
         <form className="own-availability" onSubmit={submit}>

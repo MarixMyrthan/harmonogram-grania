@@ -1,3 +1,4 @@
+import { clearWidget } from './lib/scheduleWidget'
 import { OwnOffline } from './components/OwnOffline'
 import { clearOwnOffline } from './lib/ownOfflineStorage'
 import { useNativeOnline } from './lib/nativeOnline'
@@ -200,7 +201,10 @@ export default function App() {
       setAuthReady(true)
     })
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (_event === 'SIGNED_OUT') void clearOwnOffline().catch(() => {})
+      if (_event === 'SIGNED_OUT') {
+        void clearOwnOffline().catch(() => {})
+        void clearWidget().catch(() => {})
+      }
       setSession(nextSession)
       if (nextSession) setNewCode(sessionStorage.getItem('new-player-code'))
     })
