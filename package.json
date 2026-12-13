@@ -12,7 +12,7 @@
     "android:build": "npm run build -- --mode android",
     "ios:build": "npm run build -- --mode ios",
     "android:add": "cap add android",
-    "ios:add": "cap add ios --packagemanager SPM",
+    "ios:add": "cap add ios --packagemanager CocoaPods",
     "android:sync": "npm run android:build && cap sync android",
     "ios:sync": "npm run ios:build && cap sync ios",
     "android:open": "cap open android",

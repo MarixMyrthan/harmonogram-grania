@@ -43,13 +43,19 @@ jobs:
         run: npm run mobile:deps
       - name: Build packaged web interface
         run: npm run ios:build
-      - name: Generate iOS project with Swift Package Manager
+      - name: Ensure CocoaPods is available
+        run: |
+          if ! command -v pod >/dev/null 2>&1; then
+            brew install cocoapods
+          fi
+          pod --version
+      - name: Generate iOS project with CocoaPods
         run: npm run ios:add
       - name: Sync packaged assets
         run: npx --no-install cap sync ios
       - name: Build unsigned iPhone app
         run: |
-          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App \
             -configuration Release -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/ios-build" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
