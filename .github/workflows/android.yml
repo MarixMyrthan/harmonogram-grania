@@ -40,10 +40,8 @@ jobs:
             echo "::error::Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY repository variable"
             exit 1
           fi
-      - name: Install existing locked web dependencies
+      - name: Install locked web and native dependencies
         run: npm ci
-      - name: Install pinned Capacitor dependencies
-        run: npm run mobile:deps
       - name: Audit resolved npm dependencies
         id: audit
         run: python3 scripts/audit-mobile.py
@@ -54,8 +52,6 @@ jobs:
           path: dependency-report/
           if-no-files-found: error
           retention-days: 30
-      - name: Export resolved public dependency lock for repository update
-        run: node scripts/export-resolved-lock.mjs
       - name: Run calendar regression tests
         run: npm run test:mobile
       - name: Build packaged web interface

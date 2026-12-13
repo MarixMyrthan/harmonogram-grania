@@ -18,7 +18,6 @@ Na gałęzi mobile skonfiguruj .env.local na podstawie .env.example (istniejący
 
 ```sh
 npm ci
-npm run mobile:deps
 npm run android:build
 npm run android:add
 npm run android:open
@@ -34,7 +33,7 @@ npm run ios:open
 
 W Xcode wybierz Team w Signing & Capabilities, urządzenie i Run. Po zmianach kodu: npm run android:sync lub npm run ios:sync. Polecenia add uruchamia się raz na lokalny projekt. Nie uruchamiać obu kompilacji WWW równolegle w tym samym katalogu (wspólne dist).
 
-Na etapie prototypu natywne projekty są generowane automatycznie, a polecenie mobile:deps modyfikuje lokalne package.json i package-lock.json. Przed produkcją zatwierdzić natywne projekty i nowy lockfile, ustalić podpisy i numerację wersji.
+Natywne projekty są generowane automatycznie. Zatwierdzony package-lock.json obejmuje wszystkie zależności mobilne; wystarczy npm ci. Natywne zasoby są generowane skryptami.
 
 ## Testy
 
@@ -71,7 +70,7 @@ Pobierz artefakt iOS unsigned, rozpakuj ZIP. Zainstaluj AltServer według oficja
 
 Dodano plugin @capacitor/app 8.0.0. Wersja Android zamyka kolejno aktywne okna i minimalizuje aplikację na ekranie głównym. Android/iOS odświeżają kalendarz, propozycje oraz otwarty czat po powrocie z tła lub odzyskaniu połączenia. Nie oznacza to obsługi offline ani powiadomień w tle.
 
-Skrypt scripts/native-branding.py generuje własny fioletowy kalendarz z kontrolerem w natywnych zasobach po utworzeniu projektu. To wstępna ikona, bez nowego splash screena. Przy lokalnym budowaniu uruchom python scripts/native-branding.py android (lub ios na Macu) po poleceniu add. Przed scaleniem do main należy zaktualizować lockfile; na gałęzi mobilnej wykonaj npm run mobile:deps przed kompilacją WWW lub natywną. Kompilacja iOS ustawia też marketingową wersję i build number z numeru workflow.
+Skrypt scripts/native-branding.py generuje własny fioletowy kalendarz z kontrolerem w natywnych zasobach po utworzeniu projektu. To wstępna ikona, bez nowego splash screena. Przy lokalnym budowaniu uruchom python scripts/native-branding.py android (lub ios na Macu) po poleceniu add. Na gałęzi mobilnej wykonaj npm ci przed kompilacją WWW lub natywną. Kompilacja iOS ustawia też marketingową wersję i build number z numeru workflow.
 
 ## Dystrybucja i sprawdzanie aktualizacji Android
 
@@ -117,4 +116,4 @@ Raport z CI wykazał pakiet tar 7.5.24, zależność pośrednią @capacitor/cli 
 
 ## Dalsza aktualizacja narzędzi kompilacji
 
-Po zmianie Capacitor na 8.7.1 wszystkie trzy kompilacje przeszły, a audyt zależności produkcyjnych nie zgłosił podatności. Pełny audyt nadal wykazał cztery pakiety wysokiego ryzyka: vite 8.1.3, postcss 8.5.16, nanoid 3.3.15 oraz source-map-js 1.2.1. Skrypt instalacji przypina teraz Vite 8.3.7 (z Rolldown ~1.2.18 i PostCSS ^8.5.32) i aktualizuje trzy zależności pośrednie w zgodnych zakresach wersji. Nie wymusza niekompatybilnych wersji przez overrides ani nie używa npm audit fix --force. Android CI eksportuje tymczasowo publiczny manifest i lockfile do logu w ponumerowanych fragmentach wraz z sumą SHA-256, żeby następnie zapisać dokładnie rozwiązany zestaw w repozytorium i przejść na npm ci bez instalacji zmieniającej lockfile. Eksport odmówi działania dla źródeł innych niż publiczny rejestr npm. Publikacja nadal wymaga pełnego czystego audytu oraz konfiguracji właściciela.
+Po aktualizacji Capacitor i Vite audyt obu drzew zależności wykazał zero znanych podatności. Zatwierdzono dokładny lockfile wygenerowany w CI, zweryfikowany sumą SHA-256 z raportu. Kolejne kompilacje używają wyłącznie npm ci; tymczasowy eksport lockfile został usunięty. Publikacja nadal wymaga pozytywnego aktualnego audytu i konfiguracji podpisu.
