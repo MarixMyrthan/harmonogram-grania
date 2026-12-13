@@ -53,6 +53,9 @@ jobs:
           pod --version
       - name: Generate iOS project with CocoaPods
         run: npm run ios:add
+      - name: Configure Face ID usage description
+        run: |
+          /usr/libexec/PlistBuddy -c 'Add :NSFaceIDUsageDescription string Potwierdzanie dostępu do harmonogramu grania.' ios/App/App/Info.plist || /usr/libexec/PlistBuddy -c 'Set :NSFaceIDUsageDescription Potwierdzanie dostępu do harmonogramu grania.' ios/App/App/Info.plist
       - name: Generate project-specific app icon
         run: python3 scripts/native-branding.py ios
       - name: Sync packaged assets

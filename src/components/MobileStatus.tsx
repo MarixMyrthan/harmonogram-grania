@@ -1,3 +1,4 @@
+import { NativeLockSettings } from './NativeAppLock'
 import { hapticsEnabled, setHapticsEnabled, successHaptic } from '../lib/haptics'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
@@ -133,6 +134,7 @@ export function MobileStatus() {
         }} />
         Wibracje przy zapisie i JACKPOT
       </label>
+      <NativeLockSettings />
       {message && <p role="status">{message}</p>}
       {update && (
         <div className="mobile-update" role="status">

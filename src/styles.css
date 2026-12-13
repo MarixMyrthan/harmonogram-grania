@@ -1152,3 +1152,8 @@ html[data-platform='ios'] :is(input, textarea, select) { font-size: max(16px, 1e
 .day-reminder-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
 .day-reminder-actions label { flex: 1 1 100px; }
 .day-reminder-actions input { min-width: 100px; }
+
+.native-locked-content[hidden] { display: none !important; }
+.native-lock-screen .auth-card { display: grid; gap: .9rem; }
+.native-lock-settings { display: grid; gap: .35rem; }
+.native-lock-settings > button { justify-self: start; }
