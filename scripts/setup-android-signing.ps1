@@ -34,9 +34,11 @@ try {
         [Environment]::SetEnvironmentVariable('HARMONOGRAM_KEYTOOL_PASSWORD', $previousPassword, 'Process')
         Remove-Item -LiteralPath $certificatePath -Force -ErrorAction SilentlyContinue
     }
-    $variablesJson = & gh variable list --repo $repo --limit 1000 --json name,value
+    # Read all pages through the API; gh variable list has no --limit flag.
+    $variablesJson = & gh api --paginate "repos/$repo/actions/variables?per_page=100" --jq '.variables[] | select(.name == "ANDROID_SIGNER_SHA256")'
     if ($LASTEXITCODE -ne 0) { throw 'Cannot read repository variables; no secrets uploaded.' }
-    $existing = @($variablesJson | ConvertFrom-Json | Where-Object { $_.name -eq 'ANDROID_SIGNER_SHA256' })
+    $existing = @()
+    if ($variablesJson) { $existing = @($variablesJson | ConvertFrom-Json) }
     if ($existing.Count -gt 0 -and $existing[0].value.ToLowerInvariant().Replace(':','') -ne $fingerprint) {
         throw 'Different release certificate already approved. Restore the original key; no secrets uploaded.'
     }
