@@ -1,3 +1,4 @@
+import { cleanRetiredMobileFeatures } from './lib/legacyMobileCleanup'
 import { NativeAppLock } from './components/NativeAppLock'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -10,6 +11,8 @@ if (['android', 'ios'].includes(import.meta.env.MODE)) {
     document.querySelector('meta[name="viewport"]')?.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover')
   }
 }
+
+void cleanRetiredMobileFeatures().catch(() => {})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

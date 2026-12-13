@@ -78,9 +78,9 @@ Aplikacja pokazuje numer swojej wersji, stan połączenia i przycisk sprawdzania
 
 Publikacja publiczna jest domyślnie wyłączona. Po testach fizycznych i skonfigurowaniu stałego podpisu ustaw w Settings → Secrets and variables → Actions → Variables zmienną ANDROID_PUBLISH_RELEASES na true. Udana kompilacja podpisanego APK na gałęzi mobile opublikuje wydanie z sumą SHA256; bez klucza lub zmiennej nic nie jest publikowane. Ręczne cofnięcie do starszego kodu nie zastępuje testów wersji. Nie włączać tej zmiennej dla nieprzetestowanego kodu. iOS nie korzysta z mechanizmu aktualizacji Android.
 
-## Haptyka i lokalne przypomnienia
+## Haptyka
 
-Wibracja potwierdzająca udany zapis odpowiedzi oraz odebrany na żywo JACKPOT; przełącznik w informacjach mobilnych zapisuje ustawienie na urządzeniu. W szczegółach dnia można ustawić, zmienić albo usunąć jedno lokalne przypomnienie z własną godziną. Uprawnienie do powiadomień jest żądane dopiero na życzenie. Powiadomienie ma neutralny tekst, działa według ustawień i ograniczeń systemu, może przyjść później i nie oznacza potwierdzenia terminu przez grupę. Przypomnienie jest lokalne dla instalacji, nie synchronizuje się między telefonami i nie jest usuwane automatycznie po zmianie odpowiedzi lub wylogowaniu. Na iOS liczba oczekujących powiadomień jest ograniczona przez system. To nie jest push z Supabase. Ekrany startowe wykorzystują własny znak w bitmapach szablonu natywnego, jeśli są obecne; Android 12+ może użyć systemowego ekranu z ikoną aplikacji.
+Wibracje przy zapisie i JACKPOT pozostają dostępne. Nie planujemy lokalnych ani serwerowych powiadomień.
 
 ## Eksport do kalendarza i utrata połączenia
 
@@ -94,10 +94,6 @@ Natywna aplikacja używa @aparajita/capacitor-secure-storage 8.0.1 jako adaptera
 
 Domyślnie wyłączona. W informacjach mobilnych można ją włączyć/wyłączyć po potwierdzeniu tożsamości systemowym dialogiem. Po uruchomieniu i przejściu do tła aplikacja zasłania interfejs, a użytkownik odblokowuje go biometrią lub kodem telefonu. W przypadku utraty dostępu można wylogować sesję lokalną i zalogować się ponownie kodem konta oraz PIN-em. Blokada jest warstwą interfejsu na konkretnym urządzeniu, nie nowym uwierzytelnieniem Supabase ani kryptograficznym uzależnieniem tokenu od biometrii. Nie zapewnia ochrony przed zmodyfikowaną aplikacją, root/jailbreak lub gwarantowanego ukrycia systemowego zrzutu w przełączniku zadań. Nie przechowujemy wzorców biometrycznych ani kodu telefonu. Plugin @aparajita/capacitor-biometric-auth 10.0.0, kompatybilny z Capacitor 8. CI na iOS dodaje opis uprawnienia Face ID do Info.plist. Przy lokalnym budowaniu na Macu dodaj NSFaceIDUsageDescription z opisem „Potwierdzanie dostępu do harmonogramu grania.”. Wymaga testów na fizycznych urządzeniach, w tym anulowania promptu, przejść do tła, wyłączenia blokady telefonu i wylogowania.
 
-## Własne terminy offline
-
-Ręcznie zapisywana kopia maksymalnie 90 dni własnych odpowiedzi (wyłącznie data i status), w tym samym natywnym szyfrowanym magazynie. Ważność 24 h; odczyt tylko przy pasującym identyfikatorze lokalnej sesji. Można ją odświeżyć lub usunąć. Przy starcie bez sieci, jeśli Supabase odzyska lokalną sesję, aplikacja pokazuje kopię zamiast pustego kalendarza. Wylogowanie usuwa kopię w ramach best effort. Bez sieci nie można zweryfikować aktualnej blokady konta, a przeterminowana sesja może wymagać połączenia. Nie przechowujemy danych innych uczestników, czatu, nazw ani notatek. Brak kolejki zapisów i automatycznego pobierania prywatnych danych offline. Test fizyczny wymagany.
-
 ## Android — widżet wybranego terminu
 
 Natywny AppWidgetProvider z własnym layoutem i mostem Capacitor. W ustawieniach mobilnych można poprosić launcher o przypięcie widżetu lub dodać go ręcznie. W szczegółach dnia wybierz „Pokaż tę datę w widżecie”. Widżet otwiera aplikację po dotknięciu i pokazuje wyłącznie ręcznie wybraną datę (nie stan grupy). Nie pobiera danych w tle i nie zawiera nazw ani notatek. Data jest celowo publiczna na ekranie głównym, również gdy aplikacja jest zablokowana. Można ją wyczyścić, a przy wylogowaniu aplikacja próbuje ją usunąć. Wersja iOS ma osobne rozszerzenie WidgetKit, opisane poniżej. Przy lokalnej kompilacji Android uruchom python scripts/android-widget.py po cap add android. Ustawienia mobilne są zwijane, aby nie zajmowały stale miejsca w kalendarzu. Wymaga testu na fizycznym telefonie i launcherze.
@@ -108,7 +104,7 @@ Interfejs kalendarza jest montowany z kluczem identyfikatora zalogowanego użytk
 
 ## Kontrole przed dystrybucją
 
-Zobacz RELEASE-CHECKLIST.md. CI weryfikuje identyfikator i wersję APK/IPA, integralność archiwum i osadzone zasoby WWW, dodaje BUILD-INFO.json, a także raportuje rzeczywiście rozwiązany lockfile i npm audit. Automatyczna publikacja wymaga pozytywnego wyniku audytu produkcyjnych zależności npm (brak high/critical); nie jest to pełny audyt bezpieczeństwa. Poprawiono także wyścigi odświeżania profili, propozycji i dostępności oraz czyszczenie kopii offline. Nadal potrzebne są testy na urządzeniach i podpisanie wersji dystrybucyjnych.
+Zobacz RELEASE-CHECKLIST.md. CI weryfikuje identyfikator i wersję APK/IPA, integralność archiwum i osadzone zasoby WWW, dodaje BUILD-INFO.json, a także raportuje rzeczywiście rozwiązany lockfile i npm audit. Automatyczna publikacja wymaga pozytywnego wyniku audytu produkcyjnych zależności npm (brak high/critical); nie jest to pełny audyt bezpieczeństwa. Poprawiono także wyścigi odświeżania profili, propozycji i dostępności. Nadal potrzebne są testy na urządzeniach i podpisanie wersji dystrybucyjnych.
 
 ## Aktualizacja bezpieczeństwa 2026-12-13
 
@@ -124,8 +120,12 @@ Kod rozszerzenia w native/ios-widget i generator scripts/ios-widget.rb instalowa
 
 ## Dwa warianty iOS do testów instalacyjnych
 
-CI tworzy teraz dwa osobne niepodpisane artefakty: `Harmonogram-Grania-iOS-basic-unsigned` bez rozszerzenia WidgetKit i bez konfiguracji App Group oraz `Harmonogram-Grania-iOS-unsigned` z widżetem. Obie wersje mają ten sam identyfikator aplikacji, wersję i backend; nie są przeznaczone do równoległej instalacji. Wariant podstawowy upraszcza pierwszy test podpisywania i instalacji z Windows, ponieważ nie ma dodatkowego targetu ani grupy aplikacji. Nie gwarantuje zgodności z konkretnym narzędziem sideloadingu. Push nadal wyłączone w obu wariantach. Oba IPA wymagają podpisu. BUILD-INFO.json oznacza wariant basic albo widget. Do wyłączenia dodatkowej kompilacji podstawowej można ustawić zmienną repozytorium IOS_BUILD_BASIC=false. Nie zmieniaj identyfikatora aplikacji przy aktualizacji podpisanego wydania.
+CI tworzy teraz dwa osobne niepodpisane artefakty: `Harmonogram-Grania-iOS-basic-unsigned` bez rozszerzenia WidgetKit i bez konfiguracji App Group oraz `Harmonogram-Grania-iOS-unsigned` z widżetem. Obie wersje mają ten sam identyfikator aplikacji, wersję i backend; nie są przeznaczone do równoległej instalacji. Wariant podstawowy upraszcza pierwszy test podpisywania i instalacji z Windows, ponieważ nie ma dodatkowego targetu ani grupy aplikacji. Nie gwarantuje zgodności z konkretnym narzędziem sideloadingu. Powiadomienia push usunięto z obu wariantów. Oba IPA wymagają podpisu. BUILD-INFO.json oznacza wariant basic albo widget. Do wyłączenia dodatkowej kompilacji podstawowej można ustawić zmienną repozytorium IOS_BUILD_BASIC=false. Nie zmieniaj identyfikatora aplikacji przy aktualizacji podpisanego wydania.
 
 ## Ochrona stałego podpisu Android
 
 Przed pierwszym wydaniem uruchom lokalnie `scripts/setup-android-signing.ps1` z JDK i GitHub CLI. Skrypt sprawdza hasło i wylicza SHA-256 publicznego certyfikatu klucza. Zapisuje odcisk jako zmienną repozytorium `ANDROID_SIGNER_SHA256`, nie sekret. Jeśli istnieje inny zatwierdzony odcisk, odmawia podmiany klucza. CI sprawdza zgodność certyfikatu APK release z tą zmienną i zapisuje odcisk w BUILD-INFO.json; brak zmiennej lub niezgodność blokują wydanie podpisanego artefaktu. Przy konfiguracji ręcznej wyeksportuj certyfikat w formacie DER poleceniem `keytool -exportcert -keystore <plik.p12> -alias grania -file certificate.der`, wylicz SHA-256 `Get-FileHash certificate.der -Algorithm SHA256` i ustaw zmienną. Nie zmieniaj zatwierdzonego odcisku przy zwykłej aktualizacji. Klucz i hasło przechowuj lokalnie w bezpiecznej kopii. Nadal nie włączaj publikacji przed testem aktualizacji.
+
+## Uproszczenie funkcji mobilnych
+
+Na życzenie właściciela wycofano powiadomienia push, lokalne przypomnienia i zapisywanie terminów offline. Nie ma potrzeby konfigurowania Firebase ani APNs. Przy uruchomieniu aplikacja próbuje usunąć poprzednią lokalną kopię terminów oraz anulować oczekujące i dostarczone lokalne powiadomienia; plugin lokalnych powiadomień pozostaje wyłącznie do sprzątania po starszych wersjach. Nie są żądane uprawnienia ani tworzone nowe przypomnienia. Zachowano sesję, biometrię, widżet, eksport ICS, sprawdzanie aktualizacji i zabezpieczenia przed zapisem bez internetu. Dane już wczytane w pamięci mogą pozostać widoczne do odzyskania połączenia. Nie wykonano migracji w Supabase.

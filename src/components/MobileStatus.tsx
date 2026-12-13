@@ -1,4 +1,3 @@
-import { PushSettings } from './PushSettings'
 import { WidgetSettings } from './WidgetSettings'
 import { NativeLockSettings } from './NativeAppLock'
 import { hapticsEnabled, setHapticsEnabled, successHaptic } from '../lib/haptics'
@@ -31,7 +30,7 @@ function newer(candidate: string, current: string) {
   return false
 }
 
-export function MobileStatus({ owner }: { owner: string }) {
+export function MobileStatus() {
   const [haptics, setHaptics] = useState(hapticsEnabled)
   const [online, setOnline] = useState(navigator.onLine)
   const [version, setVersion] = useState('')
@@ -140,7 +139,6 @@ export function MobileStatus({ owner }: { owner: string }) {
       </label>
       <NativeLockSettings />
       <WidgetSettings />
-      <PushSettings owner={owner} />
       </details>
       {message && <p role="status">{message}</p>}
       {update && (

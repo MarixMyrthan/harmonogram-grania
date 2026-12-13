@@ -2,7 +2,7 @@
 
 ## Automatyczne kontrole
 
-- Testy logiki kalendarza, eksportu ICS i ważności kopii offline.
+- Testy logiki kalendarza, eksportu ICS.
 - Budowanie TypeScript, Vite i natywnych projektów.
 - Kontrola integralności ZIP/APK/IPA, identyfikatora aplikacji, numerów wersji oraz obecności lokalnej aplikacji WWW.
 - Podpis i suma SHA-256 APK; BUILD-INFO.json zawiera wersję, commit, rozmiar i sumę.
@@ -17,13 +17,13 @@
 | Czat i propozycje | Odbieranie na żywo, wysyłka, głosowanie, wznowienie po tle |
 | Uprawnienia | Odmowa i ponowne przyznanie, blokada konta przez administratora |
 | Biometria | Włączenie, anulowanie, blokada w tle, kod urządzenia, odzyskanie przez wylogowanie |
-| Offline | Tryb samolotowy, zapis kopii przed odłączeniem, restart, ponowne połączenie, brak danych innego konta |
+| Utrata połączenia | Tryb samolotowy, komunikat o braku sieci, blokada zapisów, ponowne połączenie |
 | Media | Dźwięki, wideo, JACKPOT, powrót z tła |
-| System | Powrót Android, klawiatura, obrót, widżet Android, lokalne przypomnienie przy zamknięciu, eksport ICS |
+| System | Powrót Android, klawiatura, obrót, widżet Android, eksport ICS |
 | Aktualizacja | Instalacja dwóch kolejnych APK podpisanych tym samym kluczem bez utraty sesji |
 | iOS | Podpisana instalacja, powyższe funkcje dostępne na iOS, Face ID, safe area |
 
-Nie włączać ANDROID_PUBLISH_RELEASES przed testami i konfiguracją klucza. IPA z CI jest niepodpisane. Widżet iOS jest osadzany w niepodpisanym IPA; wymaga App Group i podpisu obu targetów. Push nadal wymaga konfiguracji uprawnień, dostawców i testowego wdrożenia. Produkcyjne strony i bazy nie są zmieniane w tej gałęzi.
+Nie włączać ANDROID_PUBLISH_RELEASES przed testami i konfiguracją klucza. IPA z CI jest niepodpisane. Widżet iOS jest osadzany w niepodpisanym IPA; wymaga App Group i podpisu obu targetów. Push nie jest wymagany. Produkcyjne strony i bazy nie są zmieniane w tej gałęzi.
 
 ## Pierwszy test instalacji na iOS
 
@@ -37,4 +37,4 @@ Po zapisaniu wszystkich czterech sekretów i zmiennej ANDROID_SIGNER_SHA256 uruc
 
 ## Test pierwszej aktualizacji z GitHub Releases
 
-Po pierwszej instalacji podpisanej aplikacji właściciel włączył publikację Android (ANDROID_PUBLISH_RELEASES=true). Nowa kompilacja na mobile jest przeznaczona do testu aktualizacji. Publikacja nastąpi tylko po pozytywnej weryfikacji podpisu, pakietu i audytu npm. W zainstalowanej aplikacji otwórz ustawienia mobilne i wybierz „Sprawdź aktualizacje”, przejdź do GitHub Releases, pobierz podpisany APK i zainstaluj go bez odinstalowywania poprzedniej wersji. Potwierdź zachowanie sesji, ustawień i nowego numeru wersji. W razie błędu podpisu nie odinstalowuj aplikacji w celu obejścia problemu. Powiadomienia push pozostają wyłączone. Pierwszy test aktualizacji nie zastępuje pozostałych testów urządzenia.
+Po pierwszej instalacji podpisanej aplikacji właściciel włączył publikację Android (ANDROID_PUBLISH_RELEASES=true). Nowa kompilacja na mobile jest przeznaczona do testu aktualizacji. Publikacja nastąpi tylko po pozytywnej weryfikacji podpisu, pakietu i audytu npm. W zainstalowanej aplikacji otwórz ustawienia mobilne i wybierz „Sprawdź aktualizacje”, przejdź do GitHub Releases, pobierz podpisany APK i zainstaluj go bez odinstalowywania poprzedniej wersji. Potwierdź zachowanie sesji, ustawień i nowego numeru wersji. W razie błędu podpisu nie odinstalowuj aplikacji w celu obejścia problemu. Powiadomienia push, lokalne przypomnienia i kopie terminów offline zostały wycofane. Pierwszy test aktualizacji nie zastępuje pozostałych testów urządzenia.

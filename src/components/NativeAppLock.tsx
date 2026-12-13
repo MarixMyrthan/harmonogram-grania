@@ -1,11 +1,10 @@
 import { clearWidget } from '../lib/scheduleWidget'
-import { clearOwnOffline } from '../lib/ownOfflineStorage'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { BiometricAuth, AndroidBiometryStrength } from '@aparajita/capacitor-biometric-auth'
 import { Fingerprint, LockKeyhole } from 'lucide-react'
-import { signOutWithPush } from '../lib/nativePush'
+import { supabase } from '../lib/supabase'
 
 const native = Capacitor.isNativePlatform()
 const KEY = 'harmonogram:app-lock'
@@ -88,9 +87,9 @@ export function NativeAppLock({ children }: { children: ReactNode }) {
     setBusy(true)
     setMessage('')
     try {
-      const { error } = await signOutWithPush('local')
+      const { error } = await supabase.auth.signOut({ scope: 'local' })
       if (error) throw error
-      await Promise.allSettled([clearWidget(), clearOwnOffline()])
+      await Promise.allSettled([clearWidget()])
       // The lock is independent of the server PIN; recovery cannot reveal
       // the previous session without reauthentication.
       localStorage.setItem(KEY, 'off')

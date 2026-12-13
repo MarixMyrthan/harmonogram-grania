@@ -1,7 +1,6 @@
 import { WidgetSettings } from './WidgetSettings'
 import { useNativeOnline } from '../lib/nativeOnline'
 import { DayCalendarExport } from './DayCalendarExport'
-import { DayReminder } from './DayReminder'
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, CircleHelp, Clock3, MessageSquareText, Pin, PinOff, Trash2, X } from 'lucide-react'
 import { Avatar } from './Avatar'
@@ -124,7 +123,6 @@ export function DayDialog({
           </button>
         )}
 
-        <DayReminder key={day} day={day} />
         <WidgetSettings key={'widget-' + day} day={day} />
         <DayCalendarExport key={'calendar-' + day} day={day} />
 

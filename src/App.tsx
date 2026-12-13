@@ -1,7 +1,5 @@
-import { logoutFromCalendar } from './lib/nativePush'
+import { logoutFromCalendar } from './lib/logout'
 import { clearWidget } from './lib/scheduleWidget'
-import { OwnOffline } from './components/OwnOffline'
-import { clearOwnOffline } from './lib/ownOfflineStorage'
 import { useNativeOnline } from './lib/nativeOnline'
 import { successHaptic } from './lib/haptics'
 import { MobileStatus } from './components/MobileStatus'
@@ -95,7 +93,6 @@ export default function App() {
       if (disposed) return
       const owner = next?.user.id ?? null
       if (previousOwner.current && previousOwner.current !== owner) {
-        void clearOwnOffline().catch(() => {})
         void clearWidget().catch(() => {})
       }
       previousOwner.current = owner
@@ -106,7 +103,6 @@ export default function App() {
       receivedEvent = true
       if (event === 'SIGNED_OUT') {
         sessionStorage.removeItem('new-player-code')
-        void clearOwnOffline().catch(() => {})
         void clearWidget().catch(() => {})
       }
       apply(next)
@@ -428,7 +424,6 @@ function AccountCalendar({ userId }: { userId: string }) {
       setIdeaVotes([])
       setIsAdmin(false)
       setProtectedDays([])
-      void clearOwnOffline().catch(() => {})
       void clearWidget().catch(() => {})
       return
     }
@@ -734,7 +729,10 @@ function AccountCalendar({ userId }: { userId: string }) {
   if (membershipDenied) return <AccessDenied />
   if (!online && !membershipChecked) return (
     <main className="auth-page">
-      <OwnOffline key={userId} owner={userId} fullScreen />
+      <section className="auth-card">
+        <h1>Brak połączenia z internetem</h1>
+        <p>Połącz się z internetem, aby pobrać aktualny harmonogram.</p>
+      </section>
       <button className="secondary-button" type="button" onClick={() => void logoutFromCalendar('local')}>Wyloguj</button>
     </main>
   )
@@ -785,8 +783,7 @@ function AccountCalendar({ userId }: { userId: string }) {
       </header>
 
       <main className="main-content">
-        <MobileStatus owner={userId} />
-        <OwnOffline key={userId} owner={userId} />
+        <MobileStatus />
         {newCode && (
           <aside className="welcome-banner">
             <div>
