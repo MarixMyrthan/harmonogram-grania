@@ -1,3 +1,4 @@
+import { BACKEND_RECOVERED_EVENT } from './lib/backendHealth'
 import { logoutFromCalendar } from './lib/logout'
 import { clearWidget } from './lib/scheduleWidget'
 import { useNativeOnline } from './lib/nativeOnline'
@@ -522,7 +523,12 @@ function AccountCalendar({ userId }: { userId: string }) {
     }
   }, [loadAvailability, loadIdeas, loadProfiles, loadUpcomingAvailability, userId])
 
-  useEffect(() => { void loadAll() }, [loadAll])
+  useEffect(() => {
+    void loadAll()
+    const recovered = () => { void loadAll() }
+    window.addEventListener(BACKEND_RECOVERED_EVENT, recovered)
+    return () => window.removeEventListener(BACKEND_RECOVERED_EVENT, recovered)
+  }, [loadAll])
 
   // Native Back closes the visible overlay first; on the main screen it minimizes.
   const handleNativeBack = useCallback(() => {

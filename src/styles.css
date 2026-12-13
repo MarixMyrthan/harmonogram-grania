@@ -1166,3 +1166,9 @@ html[data-platform='ios'] :is(input, textarea, select) { font-size: max(16px, 1e
 .profile-dialog .mobile-settings { border: 0; padding: 0; }
 .profile-dialog .mobile-settings .widget-settings { margin-top: .35rem; }
 .main-content > .mobile-offline { margin: 0 0 .8rem; }
+
+/* Service status screen, independent of Supabase. */
+.backend-status-card { display: grid; gap: .9rem; justify-items: center; text-align: center; }
+.backend-status-card p { margin: 0; }
+.backend-status-card .backend-contact { text-decoration: none; justify-content: center; text-align: center; width: 100%; }
+.backend-status-card small { color: var(--muted); }

@@ -1,3 +1,6 @@
+import { BackendStatus } from './components/BackendStatus'
+import { Capacitor } from '@capacitor/core'
+import { Browser } from '@capacitor/browser'
 import { cleanRetiredMobileFeatures } from './lib/legacyMobileCleanup'
 import { NativeAppLock } from './components/NativeAppLock'
 import { StrictMode } from 'react'
@@ -16,6 +19,6 @@ void cleanRetiredMobileFeatures().catch(() => {})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <NativeAppLock><App /></NativeAppLock>
+    <NativeAppLock><BackendStatus openExternal={Capacitor.isNativePlatform() ? url => Browser.open({ url }) : undefined}><App /></BackendStatus></NativeAppLock>
   </StrictMode>,
 )
