@@ -1,3 +1,4 @@
+import { DayReminder } from './DayReminder'
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { Check, CircleHelp, Clock3, MessageSquareText, Pin, PinOff, Trash2, X } from 'lucide-react'
 import { Avatar } from './Avatar'
@@ -114,6 +115,8 @@ export function DayDialog({
             </span>
           </button>
         )}
+
+        <DayReminder key={day} day={day} />
 
         <form className="own-availability" onSubmit={submit}>
           <fieldset className="status-fieldset">

@@ -1,3 +1,4 @@
+import { successHaptic } from './lib/haptics'
 import { MobileStatus } from './components/MobileStatus'
 import { useNativeLifecycle, NATIVE_RESUME_EVENT } from './lib/nativeLifecycle'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -529,6 +530,7 @@ export default function App() {
         const event = payload.new as MeetingEvent
         if (event.event_type !== 'jackpot' || playedEventsRef.current.has(event.id)) return
         playedEventsRef.current.add(event.id)
+        successHaptic()
         void playTrack('jackpot', event.day)
       })
       .subscribe()
@@ -632,6 +634,7 @@ export default function App() {
       setError('Nie udało się zapisać odpowiedzi.')
       return
     }
+    successHaptic()
     await Promise.all([loadAvailability(), loadUpcomingAvailability()])
     setSelectedDay(null)
   }

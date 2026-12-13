@@ -62,6 +62,26 @@ def png(path, size, mode):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
 
+def splash_png(path):
+    data = path.read_bytes()
+    width, height = struct.unpack(">II", data[16:24])
+    # Small centered mark: safe on different phone aspect ratios.
+    side = max(1, int(min(width, height) * .28))
+    left = (width - side) // 2
+    top = (height - side) // 2
+    bg = bytes(DARK)
+    plain = b"\x00" + bg * width
+    rows = bytearray(plain * top)
+    for iy in range(side):
+        row = bytearray(b"\x00" + bg * left)
+        for ix in range(side):
+            row.extend(glyph((ix + .5) / side, (iy + .5) / side) or DARK)
+        row.extend(bg * (width - left - side))
+        rows.extend(row)
+    rows.extend(plain * (height - top - side))
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b""))
+
 def android():
     res = Path("android/app/src/main/res")
     count = 0
@@ -86,7 +106,10 @@ def android():
             path.write_text(updated)
     for path in res.glob("drawable*/ic_launcher_background.xml"):
         path.write_text('<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="' + color + '"/></shape>\n')
-    print(f"Generated {count} Android launcher images")
+    splash_files = list(res.glob("drawable*/splash.png"))
+    for path in splash_files:
+        splash_png(path)
+    print(f"Generated {count} Android launcher images and {len(splash_files)} splash images")
 
 def ios():
     path = Path("ios/App/App/Assets.xcassets/AppIcon.appiconset")
@@ -101,7 +124,10 @@ def ios():
         count += 1
     if count == 0:
         raise SystemExit("No iOS app icon images found")
-    print(f"Generated {count} iOS app icons")
+    splash_files = list(path.parent.glob("Splash.imageset/*.png"))
+    for image_path in splash_files:
+        splash_png(image_path)
+    print(f"Generated {count} iOS app icons and {len(splash_files)} splash images")
 
 if __name__ == "__main__":
     {"android": android, "ios": ios}[sys.argv[1]]()

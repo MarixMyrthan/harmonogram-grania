@@ -1,3 +1,4 @@
+import { hapticsEnabled, setHapticsEnabled, successHaptic } from '../lib/haptics'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
@@ -28,6 +29,7 @@ function newer(candidate: string, current: string) {
 }
 
 export function MobileStatus() {
+  const [haptics, setHaptics] = useState(hapticsEnabled)
   const [online, setOnline] = useState(navigator.onLine)
   const [version, setVersion] = useState('')
   const [update, setUpdate] = useState('')
@@ -122,6 +124,15 @@ export function MobileStatus() {
           </button>
         )}
       </div>
+      <label className="mobile-haptics">
+        <input type="checkbox" checked={haptics} onChange={event => {
+          const enabled = event.target.checked
+          setHapticsEnabled(enabled)
+          setHaptics(enabled)
+          if (enabled) successHaptic()
+        }} />
+        Wibracje przy zapisie i JACKPOT
+      </label>
       {message && <p role="status">{message}</p>}
       {update && (
         <div className="mobile-update" role="status">
