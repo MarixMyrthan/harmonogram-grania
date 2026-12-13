@@ -129,3 +129,7 @@ Przed pierwszym wydaniem uruchom lokalnie `scripts/setup-android-signing.ps1` z 
 ## Uproszczenie funkcji mobilnych
 
 Na życzenie właściciela wycofano powiadomienia push, lokalne przypomnienia i zapisywanie terminów offline. Nie ma potrzeby konfigurowania Firebase ani APNs. Przy uruchomieniu aplikacja próbuje usunąć poprzednią lokalną kopię terminów oraz anulować oczekujące i dostarczone lokalne powiadomienia; plugin lokalnych powiadomień pozostaje wyłącznie do sprzątania po starszych wersjach. Nie są żądane uprawnienia ani tworzone nowe przypomnienia. Zachowano sesję, biometrię, widżet, eksport ICS, sprawdzanie aktualizacji i zabezpieczenia przed zapisem bez internetu. Dane już wczytane w pamięci mogą pozostać widoczne do odzyskania połączenia. Nie wykonano migracji w Supabase.
+
+## Ustawienia pod ikoną koła zębatego
+
+W aplikacji mobilnej wersja, ręczne sprawdzanie aktualizacji, haptyka, blokada biometryczna i ustawienia widżetu znajdują się w istniejącym oknie ustawień profilu, dostępnym przez koło zębate. Widok kalendarza nie zawiera osobnego panelu ustawień. Automatyczne sprawdzanie aktualizacji nadal działa przy uruchomieniu i wznowieniu; dostępna aktualizacja jest oznaczona kropką przy kole zębatym. Komunikat o utracie połączenia pozostaje widoczny na głównym ekranie. Strona WWW nie pokazuje sekcji mobilnej.

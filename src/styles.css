@@ -1158,3 +1158,11 @@ html[data-platform='ios'] :is(input, textarea, select) { font-size: max(16px, 1e
 .mobile-settings[open] > :not(summary) { margin-top: .65rem; }
 .widget-settings p { margin: 0; font-size: .82rem; color: var(--muted); }
 .dialog > .widget-settings { margin-top: 1rem; }
+
+/* Mobile settings live inside the existing profile dialog. */
+.profile-settings-icon { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; }
+.mobile-update-dot { position: absolute; width: 8px; height: 8px; right: -3px; top: -3px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 0 2px var(--surface); }
+.profile-dialog .mobile-status { margin-bottom: 1.1rem; }
+.profile-dialog .mobile-settings { border: 0; padding: 0; }
+.profile-dialog .mobile-settings .widget-settings { margin-top: .35rem; }
+.main-content > .mobile-offline { margin: 0 0 .8rem; }

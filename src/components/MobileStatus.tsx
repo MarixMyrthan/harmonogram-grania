@@ -30,7 +30,8 @@ function newer(candidate: string, current: string) {
   return false
 }
 
-export function MobileStatus() {
+// Keep the update checker mounted with the calendar, not just while settings are open.
+export function useMobileStatus() {
   const [haptics, setHaptics] = useState(hapticsEnabled)
   const [online, setOnline] = useState(navigator.onLine)
   const [version, setVersion] = useState('')
@@ -114,10 +115,12 @@ export function MobileStatus() {
     return () => window.removeEventListener(NATIVE_RESUME_EVENT, refresh)
   }, [check, online, version])
 
-  if (!isNative) return null
-  return (
-    <section className="mobile-status" aria-label="Stan aplikacji">
-      {!online && <p className="mobile-offline" role="status">Brak połączenia. Wyświetlane dane mogą być nieaktualne. Zapis wymaga internetu.</p>}
+  const offlineNotice = isNative && !online ? (
+    <p className="mobile-offline" role="status">Brak połączenia. Wyświetlane dane mogą być nieaktualne. Zapis wymaga internetu.</p>
+  ) : null
+  const settings = isNative ? (
+    <section className="settings-section mobile-status" aria-label="Ustawienia aplikacji mobilnej">
+      <h3>Ustawienia aplikacji mobilnej</h3>
       <div className="mobile-status-row">
         {version && <span>Wersja {version}</span>}
         {isAndroid && (
@@ -126,8 +129,7 @@ export function MobileStatus() {
           </button>
         )}
       </div>
-      <details className="mobile-settings">
-        <summary>Ustawienia aplikacji mobilnej</summary>
+      <div className="mobile-settings">
       <label className="mobile-haptics">
         <input type="checkbox" checked={haptics} onChange={event => {
           const enabled = event.target.checked
@@ -139,7 +141,7 @@ export function MobileStatus() {
       </label>
       <NativeLockSettings />
       <WidgetSettings />
-      </details>
+      </div>
       {message && <p role="status">{message}</p>}
       {update && (
         <div className="mobile-update" role="status">
@@ -148,5 +150,6 @@ export function MobileStatus() {
         </div>
       )}
     </section>
-  )
+  ) : null
+  return { settings, offlineNotice, updateAvailable: isNative && Boolean(update) }
 }

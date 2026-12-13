@@ -2,7 +2,7 @@ import { logoutFromCalendar } from './lib/logout'
 import { clearWidget } from './lib/scheduleWidget'
 import { useNativeOnline } from './lib/nativeOnline'
 import { successHaptic } from './lib/haptics'
-import { MobileStatus } from './components/MobileStatus'
+import { useMobileStatus } from './components/MobileStatus'
 import { useNativeLifecycle, NATIVE_RESUME_EVENT } from './lib/nativeLifecycle'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
@@ -121,6 +121,7 @@ export default function App() {
 
 function AccountCalendar({ userId }: { userId: string }) {
   const online = useNativeOnline()
+  const mobile = useMobileStatus()
   const [month, setMonth] = useState(startOfMonth(new Date()))
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [availability, setAvailability] = useState<Availability[]>([])
@@ -772,10 +773,13 @@ function AccountCalendar({ userId }: { userId: string }) {
             </button>
           )}
           {currentProfile && (
-            <button className="profile-button" type="button" onClick={() => setProfileOpen(true)}>
+            <button className="profile-button" type="button" onClick={() => setProfileOpen(true)} aria-label={mobile.updateAvailable ? "Ustawienia — dostępna aktualizacja" : "Ustawienia profilu"}>
               <Avatar profile={currentProfile} size="small" />
               <span>{currentProfile.display_name}</span>
-              <Settings size={17} />
+              <span className="profile-settings-icon">
+                <Settings size={17} />
+                {mobile.updateAvailable && <span className="mobile-update-dot" aria-hidden="true" />}
+              </span>
             </button>
           )}
           <button className="icon-button" type="button" onClick={() => void logoutFromCalendar()} aria-label="Wyloguj" title="Wyloguj"><LogOut size={20} /></button>
@@ -783,7 +787,7 @@ function AccountCalendar({ userId }: { userId: string }) {
       </header>
 
       <main className="main-content">
-        <MobileStatus />
+        {mobile.offlineNotice}
         {newCode && (
           <aside className="welcome-banner">
             <div>
@@ -860,6 +864,7 @@ function AccountCalendar({ userId }: { userId: string }) {
           profile={currentProfile}
           onClose={() => setProfileOpen(false)}
           onProfileUpdated={loadProfiles}
+          mobileSettings={mobile.settings}
         />
       )}
 

@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Camera, Check, Copy, ImageUp, KeyRound, Save, Trash2, UserRound, X } from 'lucide-react'
 import { Avatar } from './Avatar'
 import { AvatarCropper, type AvatarCropperHandle } from './AvatarCropper'
@@ -10,12 +10,13 @@ interface ProfileDialogProps {
   profile: Profile
   onClose: () => void
   onProfileUpdated: () => Promise<void>
+  mobileSettings?: ReactNode
 }
 
 const MAX_AVATAR_SIZE = 2 * 1024 * 1024
 const ALLOWED_AVATAR_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
-export function ProfileDialog({ profile, onClose, onProfileUpdated }: ProfileDialogProps) {
+export function ProfileDialog({ profile, onClose, onProfileUpdated, mobileSettings }: ProfileDialogProps) {
   const [name, setName] = useState(profile.display_name)
   const [newPin, setNewPin] = useState('')
   const [confirmPin, setConfirmPin] = useState('')
@@ -177,7 +178,9 @@ export function ProfileDialog({ profile, onClose, onProfileUpdated }: ProfileDia
       <section className="dialog profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-dialog-title" onMouseDown={(event) => event.stopPropagation()}>
         <button className="icon-button dialog-close" type="button" onClick={onClose} aria-label="Zamknij"><X size={21} /></button>
         <p className="eyebrow">Twoje konto</p>
-        <h2 id="profile-dialog-title">Ustawienia profilu</h2>
+        <h2 id="profile-dialog-title">{mobileSettings ? "Ustawienia" : "Ustawienia profilu"}</h2>
+
+        {mobileSettings}
 
         <div className="player-code-card">
           <div>
