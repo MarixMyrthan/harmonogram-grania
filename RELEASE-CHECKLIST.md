@@ -23,4 +23,4 @@
 | Aktualizacja | Instalacja dwóch kolejnych APK podpisanych tym samym kluczem bez utraty sesji |
 | iOS | Podpisana instalacja, powyższe funkcje dostępne na iOS, Face ID, safe area |
 
-Nie włączać ANDROID_PUBLISH_RELEASES przed testami i konfiguracją klucza. IPA z CI jest niepodpisane. Widżet iOS i push wymagają konfiguracji uprawnień, identyfikatorów oraz podpisu; nie są częścią gotowej dystrybucji. Produkcyjne strony i bazy nie są zmieniane w tej gałęzi.
+Nie włączać ANDROID_PUBLISH_RELEASES przed testami i konfiguracją klucza. IPA z CI jest niepodpisane. Widżet iOS jest osadzany w niepodpisanym IPA; wymaga App Group i podpisu obu targetów. Push nadal wymaga konfiguracji uprawnień, dostawców i testowego wdrożenia. Produkcyjne strony i bazy nie są zmieniane w tej gałęzi.

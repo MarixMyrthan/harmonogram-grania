@@ -41,6 +41,14 @@ with zipfile.ZipFile(args.archive) as z:
         require(str(info.get("CFBundleVersion")) == build, "iOS build number mismatch")
         require(prefix + info.get("CFBundleExecutable", "") in names, "Missing iOS executable")
         require(bool(info.get("NSFaceIDUsageDescription")), "Missing Face ID usage description")
+        widget_prefix = prefix + "PlugIns/ScheduleWidget.appex/"
+        require(widget_prefix + "Info.plist" in names, "Missing WidgetKit extension")
+        widget = plistlib.loads(z.read(widget_prefix + "Info.plist"))
+        require(widget.get("CFBundleIdentifier") == config["appId"] + ".widget", "Widget identifier mismatch")
+        require(str(widget.get("CFBundleShortVersionString")) == version, "Widget version mismatch")
+        require(str(widget.get("CFBundleVersion")) == build, "Widget build number mismatch")
+        require(widget.get("NSExtension", {}).get("NSExtensionPointIdentifier") == "com.apple.widgetkit-extension", "Invalid WidgetKit extension")
+        require(widget_prefix + widget.get("CFBundleExecutable", "") in names, "Missing WidgetKit executable")
 
 digest = hashlib.sha256()
 with args.archive.open("rb") as file:

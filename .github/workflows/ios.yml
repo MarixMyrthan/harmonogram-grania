@@ -68,6 +68,8 @@ jobs:
         run: python3 scripts/native-branding.py ios
       - name: Sync packaged assets
         run: npx --no-install cap sync ios
+      - name: Install WidgetKit extension
+        run: ruby scripts/ios-widget.rb
       - name: Build unsigned iPhone app
         env:
           BUILD_NUMBER: ${{ github.run_number }}

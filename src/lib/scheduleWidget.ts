@@ -4,12 +4,19 @@ interface ScheduleWidgetPlugin {
   setDate(options: { day: string }): Promise<void>
   clear(): Promise<void>
   pin(): Promise<{ requested: boolean }>
+  isAvailable(): Promise<{ available: boolean }>
 }
-
-export const hasScheduleWidget = Capacitor.getPlatform() === 'android' && Capacitor.isNativePlatform()
+const platform = Capacitor.getPlatform()
+export const hasScheduleWidget = Capacitor.isNativePlatform() && (platform === 'android' || platform === 'ios')
+export const isIosWidget = platform === 'ios'
 const widget = registerPlugin<ScheduleWidgetPlugin>('ScheduleWidget')
+export async function widgetAvailable() {
+  if (!hasScheduleWidget || !Capacitor.isPluginAvailable('ScheduleWidget')) return false
+  if (!isIosWidget) return true
+  return (await widget.isAvailable()).available
+}
 export const setWidgetDate = (day: string) => widget.setDate({ day })
-export const pinWidget = () => widget.pin()
+export const pinWidget = () => isIosWidget ? Promise.resolve({ requested: false }) : widget.pin()
 export async function clearWidget() {
-  if (hasScheduleWidget) await widget.clear()
+  if (await widgetAvailable()) await widget.clear()
 }

@@ -100,7 +100,7 @@ Ręcznie zapisywana kopia maksymalnie 90 dni własnych odpowiedzi (wyłącznie d
 
 ## Android — widżet wybranego terminu
 
-Natywny AppWidgetProvider z własnym layoutem i mostem Capacitor. W ustawieniach mobilnych można poprosić launcher o przypięcie widżetu lub dodać go ręcznie. W szczegółach dnia wybierz „Pokaż tę datę w widżecie”. Widżet otwiera aplikację po dotknięciu i pokazuje wyłącznie ręcznie wybraną datę (nie stan grupy). Nie pobiera danych w tle i nie zawiera nazw ani notatek. Data jest celowo publiczna na ekranie głównym, również gdy aplikacja jest zablokowana. Można ją wyczyścić, a przy wylogowaniu aplikacja próbuje ją usunąć. Wersja iOS nie ma jeszcze WidgetKit. Przy lokalnej kompilacji Android uruchom python scripts/android-widget.py po cap add android. Ustawienia mobilne są zwijane, aby nie zajmowały stale miejsca w kalendarzu. Wymaga testu na fizycznym telefonie i launcherze.
+Natywny AppWidgetProvider z własnym layoutem i mostem Capacitor. W ustawieniach mobilnych można poprosić launcher o przypięcie widżetu lub dodać go ręcznie. W szczegółach dnia wybierz „Pokaż tę datę w widżecie”. Widżet otwiera aplikację po dotknięciu i pokazuje wyłącznie ręcznie wybraną datę (nie stan grupy). Nie pobiera danych w tle i nie zawiera nazw ani notatek. Data jest celowo publiczna na ekranie głównym, również gdy aplikacja jest zablokowana. Można ją wyczyścić, a przy wylogowaniu aplikacja próbuje ją usunąć. Wersja iOS ma osobne rozszerzenie WidgetKit, opisane poniżej. Przy lokalnej kompilacji Android uruchom python scripts/android-widget.py po cap add android. Ustawienia mobilne są zwijane, aby nie zajmowały stale miejsca w kalendarzu. Wymaga testu na fizycznym telefonie i launcherze.
 
 ## Izolacja kont i synchronizacja
 
@@ -117,3 +117,7 @@ Raport z CI wykazał pakiet tar 7.5.24, zależność pośrednią @capacitor/cli 
 ## Dalsza aktualizacja narzędzi kompilacji
 
 Po aktualizacji Capacitor i Vite audyt obu drzew zależności wykazał zero znanych podatności. Zatwierdzono dokładny lockfile wygenerowany w CI, zweryfikowany sumą SHA-256 z raportu. Kolejne kompilacje używają wyłącznie npm ci; tymczasowy eksport lockfile został usunięty. Publikacja nadal wymaga pozytywnego aktualnego audytu i konfiguracji podpisu.
+
+## iOS — natywny widżet WidgetKit
+
+Kod rozszerzenia w native/ios-widget i generator scripts/ios-widget.rb instalowany po cap sync ios tworzą widżet mały i średni, most Capacitor oraz osadzone rozszerzenie pl.marixmyrthan.harmonogramgrania.widget. Do współdzielenia wyłącznie ręcznie wybranej daty potrzebna jest grupa group.pl.marixmyrthan.harmonogramgrania. Oba targety wymagają prawidłowych profili podpisu z tą grupą. CI buduje niepodpisane IPA i sprawdza obecność, identyfikator oraz wersję rozszerzenia. Nie utworzono grupy w Apple Developer ani profili podpisu. Bez grupy przyciski widżetu iOS są niedostępne. Użytkownik dodaje widżet ręcznie z galerii iOS; zmiana daty prosi WidgetKit o przeładowanie osi czasu, ale system decyduje o momencie odświeżenia. Nie ma połączenia z Supabase w rozszerzeniu. Widżet wyświetla datę również poza blokadą aplikacji; wylogowanie próbuje ją usunąć. Przy lokalnym budowaniu uruchom ruby scripts/ios-widget.rb po cap sync ios na świeżo wygenerowanym projekcie. Testy na podpisanym fizycznym iPhonie pozostają wymagane.
