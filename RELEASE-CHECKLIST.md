@@ -19,17 +19,15 @@
 | Biometria | Włączenie, anulowanie, blokada w tle, kod urządzenia, odzyskanie przez wylogowanie |
 | Utrata połączenia | Tryb samolotowy, komunikat o braku sieci, blokada zapisów, ponowne połączenie |
 | Media | Dźwięki, wideo, JACKPOT, powrót z tła |
-| System | Powrót Android, klawiatura, obrót, widżet Android, eksport ICS |
+| System | Powrót Android, klawiatura, obrót, eksport ICS |
 | Aktualizacja | Instalacja dwóch kolejnych APK podpisanych tym samym kluczem bez utraty sesji |
 | iOS | Podpisana instalacja, powyższe funkcje dostępne na iOS, Face ID, safe area |
 
-Nie włączać ANDROID_PUBLISH_RELEASES przed testami i konfiguracją klucza. IPA z CI jest niepodpisane. Widżet iOS jest osadzany w niepodpisanym IPA; wymaga App Group i podpisu obu targetów. Push nie jest wymagany. Produkcyjne strony i bazy nie są zmieniane w tej gałęzi.
+Nie włączać ANDROID_PUBLISH_RELEASES przed testami i konfiguracją klucza. IPA z CI jest niepodpisane. IPA nie zawiera rozszerzeń i nie wymaga App Group. Push nie jest wymagany. Produkcyjne strony i bazy nie są zmieniane w tej gałęzi.
 
 ## Pierwszy test instalacji na iOS
 
-Na początek można użyć wariantu basic bez widżetu, aby oddzielić test logowania i głównych funkcji od konfiguracji Apple App Group. Pełny wariant WidgetKit wymaga osobnego sprawdzenia podpisu rozszerzenia oraz odświeżania daty. Nie uznawać testu basic za test widżetu. Oba IPA z CI są niepodpisane; test instalacji zależy od wybranej metody podpisywania i konta Apple. Wersja basic nie stanowi obejścia wymagania prawidłowego podpisu.
-
-Przed pierwszą podpisaną kompilacją Android skonfiguruj cztery sekrety podpisu oraz `ANDROID_SIGNER_SHA256` za pomocą lokalnego skryptu. Zweryfikowany odcisk certyfikatu w BUILD-INFO.json musi zgadzać się między wydaniami. Nie zastępuj zagubionego klucza nowym pod tym samym identyfikatorem i nie zmieniaj odcisku tylko w celu obejścia kontroli.
+Użyj pojedynczego IPA Harmonogram-Grania-iOS-unsigned. Wymaga prawidłowego podpisu; instalacja na fizycznym iPhonie pozostaje do sprawdzenia.
 
 ## Pierwsze wydanie podpisane Android
 

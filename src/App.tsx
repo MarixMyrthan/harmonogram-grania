@@ -1,6 +1,5 @@
 import { BACKEND_RECOVERED_EVENT } from './lib/backendHealth'
 import { logoutFromCalendar } from './lib/logout'
-import { clearWidget } from './lib/scheduleWidget'
 import { useNativeOnline } from './lib/nativeOnline'
 import { successHaptic } from './lib/haptics'
 import { useMobileStatus } from './components/MobileStatus'
@@ -84,7 +83,6 @@ async function attachAvatarUrls(rawProfiles: Profile[]): Promise<Profile[]> {
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
-  const previousOwner = useRef<string | null>(null)
 
   useEffect(() => {
     if (!isSupabaseConfigured) { setAuthReady(true); return }
@@ -92,11 +90,6 @@ export default function App() {
     let receivedEvent = false
     const apply = (next: Session | null) => {
       if (disposed) return
-      const owner = next?.user.id ?? null
-      if (previousOwner.current && previousOwner.current !== owner) {
-        void clearWidget().catch(() => {})
-      }
-      previousOwner.current = owner
       setSession(next)
       setAuthReady(true)
     }
@@ -104,7 +97,6 @@ export default function App() {
       receivedEvent = true
       if (event === 'SIGNED_OUT') {
         sessionStorage.removeItem('new-player-code')
-        void clearWidget().catch(() => {})
       }
       apply(next)
     })
@@ -426,7 +418,6 @@ function AccountCalendar({ userId }: { userId: string }) {
       setIdeaVotes([])
       setIsAdmin(false)
       setProtectedDays([])
-      void clearWidget().catch(() => {})
       return
     }
     const resolved = await attachAvatarUrls(rows)
