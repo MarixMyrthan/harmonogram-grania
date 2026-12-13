@@ -1,0 +1,69 @@
+name: Build iOS prototype
+
+on:
+  push:
+    branches:
+      - mobile
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Validate backend configuration
+        shell: bash
+        run: |
+          if [[ -z "$VITE_SUPABASE_URL" || -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]]; then
+            echo "::error::Missing Supabase repository variables"
+            exit 1
+          fi
+      - name: Check Xcode
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+      - name: Install existing locked web dependencies
+        run: npm ci
+      - name: Install pinned Capacitor dependencies
+        run: npm run mobile:deps
+      - name: Build packaged web interface
+        run: npm run ios:build
+      - name: Generate iOS project with Swift Package Manager
+        run: npm run ios:add
+      - name: Sync packaged assets
+        run: npx --no-install cap sync ios
+      - name: Build unsigned iPhone app
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/ios-build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package unsigned device build
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" ios-output
+          cp -R "$RUNNER_TEMP/ios-build/Build/Products/Release-iphoneos/App.app" "$RUNNER_TEMP/ipa/Payload/"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$RUNNER_TEMP/ipa/Payload/App.app/Info.plist"
+          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/ios-output/Harmonogram-Grania-unsigned.ipa" Payload)
+          (cd ios-output && shasum -a 256 Harmonogram-Grania-unsigned.ipa > SHA256SUMS.txt)
+      - name: Upload unsigned iOS build (not installable)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Harmonogram-Grania-iOS-unsigned
+          path: ios-output/
+          if-no-files-found: error
+          retention-days: 30

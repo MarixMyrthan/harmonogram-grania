@@ -1105,3 +1105,35 @@ input:disabled, textarea:disabled { background: #f2f3f6; color: #9aa2b1; }
   height: 76px;
   inset: -2px;
 }
+
+/* Native mobile viewport and iPhone safe areas. */
+html[data-platform='ios'] .topbar {
+  height: calc(68px + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+html[data-platform='ios'] .main-content { padding-bottom: calc(3rem + env(safe-area-inset-bottom)); }
+html[data-platform='ios'] :is(.auth-page, .center-page, .dialog-backdrop) {
+  padding-top: max(1.25rem, env(safe-area-inset-top));
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+html[data-platform='ios'] :is(.chat-backdrop, .ideas-backdrop) { padding: 0; }
+html[data-platform='ios'] :is(.chat-panel, .ideas-panel) {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+html[data-platform='ios'] .audio-notice { bottom: calc(1.2rem + env(safe-area-inset-bottom)); }
+html[data-platform='ios'] :is(input, textarea, select) { font-size: max(16px, 1em); }
+@supports (height: 100dvh) {
+  html[data-platform] :is(body, .center-page, .auth-page, .app-layout) { min-height: 100dvh; }
+  html[data-platform] .chat-panel { height: 100dvh; }
+  html[data-platform] .ideas-panel { max-height: 100dvh; }
+  html[data-platform] .dialog { max-height: min(90dvh, 820px); }
+  html[data-platform] .secret-panel { max-height: min(92dvh, 860px); }
+  html[data-platform='ios'] .dialog { max-height: min(calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2.5rem), 820px); }
+}

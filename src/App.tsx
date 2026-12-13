@@ -536,7 +536,8 @@ export default function App() {
     if (!session) return
 
     const isLocal = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
-    if (isLocal) return
+    // Native Capacitor apps serve bundled assets from localhost.
+    if (isLocal && !['android', 'ios'].includes(import.meta.env.MODE)) return
 
     const clientInfoPromise = detectClientInfo()
 

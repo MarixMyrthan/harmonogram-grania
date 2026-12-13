@@ -9,3 +9,11 @@ dist
 *.tsbuildinfo
 vite.config.js
 vite.config.d.ts
+
+# Generated native prototypes; signing files stay outside Git.
+/android/
+/ios/
+*.jks
+*.keystore
+*.p12
+*.mobileprovision

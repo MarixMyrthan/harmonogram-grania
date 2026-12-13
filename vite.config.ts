@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 const repositoryName = process.env.GITHUB_REPOSITORY?.split('/')[1]
 const base = process.env.GITHUB_ACTIONS && repositoryName ? `/${repositoryName}/` : '/'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
-  base,
-})
+  base: ['android', 'ios'].includes(mode) ? '/' : base,
+}))

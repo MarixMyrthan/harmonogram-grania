@@ -7,7 +7,16 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b --pretty false"
+    "typecheck": "tsc -b --pretty false",
+    "mobile:deps": "npm install --save-exact --no-audit --no-fund @capacitor/core@8.6.1 @capacitor/android@8.6.1 @capacitor/ios@8.6.1 @capacitor/cli@8.6.1",
+    "android:build": "npm run build -- --mode android",
+    "ios:build": "npm run build -- --mode ios",
+    "android:add": "cap add android",
+    "ios:add": "cap add ios --packagemanager SPM",
+    "android:sync": "npm run android:build && cap sync android",
+    "ios:sync": "npm run ios:build && cap sync ios",
+    "android:open": "cap open android",
+    "ios:open": "cap open ios"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.0",

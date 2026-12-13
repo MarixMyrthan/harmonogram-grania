@@ -1,0 +1,77 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - mobile
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Validate backend configuration
+        shell: bash
+        run: |
+          if [[ -z "$VITE_SUPABASE_URL" || -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]]; then
+            echo "::error::Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY repository variable"
+            exit 1
+          fi
+      - name: Install existing locked web dependencies
+        run: npm ci
+      - name: Install pinned Capacitor dependencies
+        run: npm run mobile:deps
+      - name: Build packaged web interface
+        run: npm run android:build
+      - name: Setup Android SDK and command-line tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: false
+      - name: Verify Android SDK
+        run: |
+          command -v sdkmanager
+          test -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/platforms/android-36"
+      - name: Generate Android project
+        run: npm run android:add
+      - name: Sync packaged assets
+        run: npx --no-install cap sync android
+      - name: Assemble debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+      - name: Verify and stage APK
+        shell: bash
+        run: |
+          mkdir -p apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk/Harmonogram-Grania-debug.apk
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0/apksigner" verify --verbose apk/Harmonogram-Grania-debug.apk
+          (cd apk && sha256sum Harmonogram-Grania-debug.apk > SHA256SUMS.txt)
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Harmonogram-Grania-Android-debug
+          path: apk/
+          if-no-files-found: error
+          retention-days: 30
