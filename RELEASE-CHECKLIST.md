@@ -28,3 +28,5 @@ Nie włączać ANDROID_PUBLISH_RELEASES przed testami i konfiguracją klucza. IP
 ## Pierwszy test instalacji na iOS
 
 Na początek można użyć wariantu basic bez widżetu, aby oddzielić test logowania i głównych funkcji od konfiguracji Apple App Group. Pełny wariant WidgetKit wymaga osobnego sprawdzenia podpisu rozszerzenia oraz odświeżania daty. Nie uznawać testu basic za test widżetu. Oba IPA z CI są niepodpisane; test instalacji zależy od wybranej metody podpisywania i konta Apple. Wersja basic nie stanowi obejścia wymagania prawidłowego podpisu.
+
+Przed pierwszą podpisaną kompilacją Android skonfiguruj cztery sekrety podpisu oraz `ANDROID_SIGNER_SHA256` za pomocą lokalnego skryptu. Zweryfikowany odcisk certyfikatu w BUILD-INFO.json musi zgadzać się między wydaniami. Nie zastępuj zagubionego klucza nowym pod tym samym identyfikatorem i nie zmieniaj odcisku tylko w celu obejścia kontroli.

@@ -134,6 +134,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPECTED_SIGNER_SHA256: ${{ vars.ANDROID_SIGNER_SHA256 }}
         shell: bash
         run: |
           set +x
@@ -151,6 +152,7 @@ jobs:
             --out release-apk/Harmonogram-Grania.apk "$RUNNER_TEMP/release-aligned.apk"
           "$tools/apksigner" verify --verbose --print-certs release-apk/Harmonogram-Grania.apk
           python3 scripts/verify-mobile-package.py android release-apk/Harmonogram-Grania.apk "$GITHUB_RUN_NUMBER" --aapt "$tools/aapt"
+          python3 scripts/verify-android-signer.py release-apk/Harmonogram-Grania.apk --apksigner "$tools/apksigner"
           (cd release-apk && sha256sum Harmonogram-Grania.apk > SHA256SUMS.txt)
       - name: Upload signed release APK
         if: steps.signing.outputs.enabled == 'true'

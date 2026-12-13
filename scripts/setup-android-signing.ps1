@@ -22,6 +22,29 @@ $password = Read-Host 'PKCS12 password (same for store and key)' -AsSecureString
 $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($password)
 try {
     $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    # Verify the exact password entered for CI and calculate the public certificate hash.
+    $certificatePath = [IO.Path]::GetTempFileName()
+    $previousPassword = [Environment]::GetEnvironmentVariable('HARMONOGRAM_KEYTOOL_PASSWORD', 'Process')
+    try {
+        [Environment]::SetEnvironmentVariable('HARMONOGRAM_KEYTOOL_PASSWORD', $plain, 'Process')
+        & keytool -exportcert -keystore $keyPath -storetype PKCS12 -alias $alias -storepass:env HARMONOGRAM_KEYTOOL_PASSWORD -file $certificatePath
+        if ($LASTEXITCODE -ne 0) { throw 'Incorrect password or key alias.' }
+        $fingerprint = (Get-FileHash -LiteralPath $certificatePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    } finally {
+        [Environment]::SetEnvironmentVariable('HARMONOGRAM_KEYTOOL_PASSWORD', $previousPassword, 'Process')
+        Remove-Item -LiteralPath $certificatePath -Force -ErrorAction SilentlyContinue
+    }
+    $variablesJson = & gh variable list --repo $repo --limit 1000 --json name,value
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot read repository variables; no secrets uploaded.' }
+    $existing = @($variablesJson | ConvertFrom-Json | Where-Object { $_.name -eq 'ANDROID_SIGNER_SHA256' })
+    if ($existing.Count -gt 0 -and $existing[0].value.ToLowerInvariant().Replace(':','') -ne $fingerprint) {
+        throw 'Different release certificate already approved. Restore the original key; no secrets uploaded.'
+    }
+    Write-Host "Release certificate SHA-256: $fingerprint"
+    if ($existing.Count -eq 0) {
+        & gh variable set ANDROID_SIGNER_SHA256 --body $fingerprint --repo $repo
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot approve release certificate.' }
+    }
     $values = @{
         ANDROID_KEYSTORE_BASE64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($keyPath))
         ANDROID_KEYSTORE_PASSWORD = $plain
