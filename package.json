@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty false",
-    "mobile:deps": "npm install --save-exact --no-audit --no-fund @capacitor/core@8.6.1 @capacitor/android@8.6.1 @capacitor/ios@8.6.1 @capacitor/cli@8.6.1 @capacitor/app@8.0.0",
+    "mobile:deps": "npm install --save-exact --no-audit --no-fund @capacitor/core@8.6.1 @capacitor/android@8.6.1 @capacitor/ios@8.6.1 @capacitor/cli@8.6.1 @capacitor/app@8.0.0 @capacitor/browser@8.0.0",
     "android:build": "npm run build -- --mode android",
     "ios:build": "npm run build -- --mode ios",
     "android:add": "cap add android",

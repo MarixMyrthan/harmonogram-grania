@@ -1,3 +1,4 @@
+import { MobileStatus } from './components/MobileStatus'
 import { useNativeLifecycle, NATIVE_RESUME_EVENT } from './lib/nativeLifecycle'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
@@ -708,6 +709,7 @@ export default function App() {
       </header>
 
       <main className="main-content">
+        <MobileStatus />
         {newCode && (
           <aside className="welcome-banner">
             <div>

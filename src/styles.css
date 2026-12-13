@@ -1137,3 +1137,9 @@ html[data-platform='ios'] :is(input, textarea, select) { font-size: max(16px, 1e
   html[data-platform] .secret-panel { max-height: min(92dvh, 860px); }
   html[data-platform='ios'] .dialog { max-height: min(calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2.5rem), 820px); }
 }
+
+.mobile-status { display: grid; gap: .45rem; margin-bottom: .8rem; font-size: .82rem; color: var(--muted); }
+.mobile-status p { margin: 0; }
+.mobile-status-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.mobile-offline { padding: .65rem .8rem; border: 1px solid var(--warning); border-radius: 12px; background: var(--warning-soft); color: var(--warning); }
+.mobile-update { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; padding: .7rem .8rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); }
