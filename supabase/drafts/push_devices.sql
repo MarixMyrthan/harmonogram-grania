@@ -26,9 +26,10 @@ create function public.register_push_device(
 declare
   owner_id uuid := auth.uid();
 begin
-  if owner_id is null or not exists (
-    select 1 from public.profiles where id = owner_id and is_active
-  ) then raise exception 'inactive account' using errcode = '42501'; end if;
+  -- Lock the active profile against concurrent blocking until registration commits.
+  if owner_id is null then raise exception 'inactive account' using errcode = '42501'; end if;
+  perform 1 from public.profiles where id = owner_id and is_active for share;
+  if not found then raise exception 'inactive account' using errcode = '42501'; end if;
   if p_installation_id is null or p_platform is null or p_platform not in ('android','ios')
     or p_token is null or length(p_token) not between 1 and 4096
     or p_token ~ '[[:space:][:cntrl:]]'

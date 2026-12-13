@@ -1,0 +1,41 @@
+name: Test inactive push SQL
+
+on:
+  push:
+    branches:
+      - mobile
+    paths:
+      - 'supabase/drafts/**'
+      - 'tests/sql/**'
+      - '.github/workflows/push-sql.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-fixture-only
+          POSTGRES_DB: push_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d push_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply draft SQL and assert isolation in disposable database
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          for file in tests/sql/push-fixture.sql supabase/drafts/push_devices.sql supabase/drafts/push_outbox.sql supabase/drafts/push_delivery.sql supabase/drafts/push_delivery_ios.sql tests/sql/push-assertions.sql; do
+            echo "Testing $file"
+            docker exec -i "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d push_test < "$file"
+          done
