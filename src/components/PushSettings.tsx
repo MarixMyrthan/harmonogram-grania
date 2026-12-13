@@ -53,7 +53,7 @@ export function PushSettings({ owner }: { owner: string }) {
   const foreign = Boolean(record && record.owner !== owner)
   return <section className="widget-settings">
     <strong>Powiadomienia push</strong>
-    {!pushAvailable ? <p>{Capacitor.getPlatform() === 'ios' ? 'Wysyłka APNs nie jest jeszcze skonfigurowana.' : 'Niedostępne w tej kompilacji. Lokalne przypomnienia działają niezależnie.'}</p> : <>
+    {!pushAvailable ? <p>{Capacitor.getPlatform() === 'ios' ? 'Push APNs niedostępne w tej kompilacji. Lokalne przypomnienia działają niezależnie.' : 'Niedostępne w tej kompilacji. Lokalne przypomnienia działają niezależnie.'}</p> : <>
       <p>Wybierz kategorie. Treść powiadomień jest neutralna, ale może być widoczna poza aplikacją.</p>
       {foreign && <p role="status">Pozostała rejestracja poprzedniego konta. Zaloguj się na nie i wyłącz push.</p>}
       {categories.map(({key,label}) => <label className="mobile-haptics" key={key}>

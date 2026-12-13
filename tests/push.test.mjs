@@ -72,3 +72,50 @@ test('push preferences are opt-in and retain no token', () => {
   assert.equal(readPushRegistration(JSON.stringify({...raw,owner:'invalid'})),null)
   assert.equal(readPushRegistration(JSON.stringify({...raw,preferences:{...prefs,chat:'yes'}})),null)
 })
+
+import { generateKeyPairSync, verify } from 'node:crypto'
+import { createProviderTokenSource, buildApnsRequest, sendIosPush, runIosPushBatch } from '../supabase/drafts/push-worker/apns.mjs'
+const apnsNow = 1800000000000
+const apnsDelivery = {token:'ab'.repeat(32),category:'chat',eventId:'12345678-1234-4234-8234-123456789abc',expiresAt:new Date(apnsNow+3600000).toISOString()}
+const apnsOptions = {environment:'sandbox',providerToken:()=> 'header.payload.signature'}
+test('APNs JWT uses ES256 with P1363 signature and cached token',()=>{
+  const {privateKey,publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'})
+  const source=createProviderTokenSource({teamId:'ABCDEFGHIJ',keyId:'0123456789',privateKey:privateKey.export({format:'pem',type:'pkcs8'})})
+  const jwt=source(apnsNow)
+  const [header,payload,signature]=jwt.split('.')
+  assert.deepEqual(JSON.parse(Buffer.from(header,'base64url')),{alg:'ES256',kid:'0123456789'})
+  assert.equal(verify('sha256',Buffer.from(header+'.'+payload),{key:publicKey,dsaEncoding:'ieee-p1363'},Buffer.from(signature,'base64url')),true)
+  assert.equal(source(apnsNow+60000),jwt)
+  assert.notEqual(source(apnsNow+2700000),jwt)
+})
+test('APNs request fixes bundle, environment, expiration and neutral payload',()=>{
+  const req=buildApnsRequest({...apnsDelivery,secret:'private'},'sandbox','a.b.c',apnsNow)
+  assert.equal(req.origin,'https://api.sandbox.push.apple.com')
+  assert.equal(req.headers['apns-topic'],'pl.marixmyrthan.harmonogramgrania')
+  assert.equal(req.headers['apns-expiration'],String(apnsNow/1000+600))
+  assert.equal(req.headers['apns-push-type'],'alert')
+  assert.ok(!req.body.includes('private'))
+  assert.throws(()=>buildApnsRequest(apnsDelivery,'unknown','a.b.c',apnsNow))
+  assert.equal(buildApnsRequest({...apnsDelivery,expiresAt:'2000-01-01'},'production','a.b.c',apnsNow),null)
+})
+test('APNs only retires explicit timestamped Unregistered response',async()=>{
+  const send=(status,body)=>sendIosPush(apnsOptions,apnsDelivery,1,async()=>({status,body:JSON.stringify(body)}),apnsNow)
+  assert.equal((await send(200,{})).result,'sent')
+  assert.deepEqual(await send(410,{reason:'Unregistered',timestamp:apnsNow-1000}),{result:'unregistered',invalidatedAt:new Date(apnsNow-1000).toISOString()})
+  assert.equal((await send(410,{reason:'Unregistered'})).result,'failed')
+  assert.equal((await send(400,{reason:'BadDeviceToken'})).result,'failed')
+  assert.equal((await send(429,{})).result,'retry')
+  assert.equal((await send(503,{})).result,'retry')
+})
+test('APNs worker cancels deliveries without an eligible recipient',async()=>{
+  const calls=[]
+  const admin={rpc:async(name,args)=>{
+    calls.push([name,args])
+    if(name==='claim_ios_push')return {data:[{delivery_id:'gone',claim_id:'a',attempt:1}]}
+    if(name==='current_ios_push')return {data:[]}
+    return {data:null}
+  }}
+  const result=await runIosPushBatch(admin,apnsOptions,async()=>{throw Error('unexpected send')})
+  assert.equal(result.cancelled,1)
+  assert.equal(calls.at(-1)[1].p_result,'cancelled')
+})

@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import { readPushRegistration, wantsPush, type PushPreferences, type PushRegistration } from './pushPreferences'
 
 // The official native plugin is deliberately absent from ordinary builds.
-// Only an explicitly provisioned Android staging build may use this bridge.
+// Only explicitly provisioned staging builds may use this bridge.
 type Permission = { receive: 'prompt' | 'prompt-with-rationale' | 'granted' | 'denied' }
 interface PushBridge {
   checkPermissions(): Promise<Permission>
@@ -15,8 +15,10 @@ interface PushBridge {
 }
 const push = registerPlugin<PushBridge>('PushNotifications')
 const KEY = 'harmonogram:push-registration-v1'
-export const pushAvailable = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android' &&
-  import.meta.env.VITE_PUSH_ANDROID_ENABLED === 'true' && Capacitor.isPluginAvailable('PushNotifications')
+const platform = Capacitor.getPlatform()
+export const pushAvailable = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('PushNotifications') &&
+  ((platform === 'android' && import.meta.env.VITE_PUSH_ANDROID_ENABLED === 'true') ||
+   (platform === 'ios' && import.meta.env.VITE_PUSH_IOS_ENABLED === 'true'))
 const REFRESH_INTERVAL = 24 * 60 * 60 * 1000
 let tail: Promise<unknown> = Promise.resolve()
 function ordered<T>(work: () => Promise<T>): Promise<T> {
@@ -28,7 +30,7 @@ export function localPushRegistration(): PushRegistration | null {
   return Capacitor.isNativePlatform() ? readPushRegistration(localStorage.getItem(KEY)) : null
 }
 function store(value: PushRegistration) {
-  // No FCM token is persisted in WebView storage.
+  // No FCM or APNs token is persisted in WebView storage.
   localStorage.setItem(KEY, JSON.stringify(value))
 }
 async function checkOwner(owner: string) {
@@ -52,6 +54,7 @@ async function obtainToken(): Promise<string> {
     if (typeof token !== 'string' || token.length < 1 || token.length > 4096 || /[\s\p{Cc}]/u.test(token)) {
       throw new Error('Nieprawidłowy token urządzenia.')
     }
+    if (platform === 'ios' && !/^(?:[0-9a-f]{2}){16,256}$/i.test(token)) throw new Error('Nieprawidłowy token APNs.')
     return token
   } finally {
     if (timeout !== undefined) window.clearTimeout(timeout)
@@ -82,7 +85,7 @@ async function configure(owner: string, preferences: PushPreferences, prompt: bo
   }
   if (permission.receive !== 'granted') {
     if (previous) await revoke(previous)
-    throw new Error('Zezwól na powiadomienia w ustawieniach Androida.')
+    throw new Error('Zezwól na powiadomienia w ustawieniach telefonu.')
   }
   const record: PushRegistration = {
     owner, installationId: previous?.installationId ?? crypto.randomUUID(),
@@ -93,7 +96,7 @@ async function configure(owner: string, preferences: PushPreferences, prompt: bo
   const token = await obtainToken()
   await checkOwner(owner)
   const { error } = await supabase.rpc('register_push_device', {
-    p_installation_id: record.installationId, p_platform: 'android', p_token: token,
+    p_installation_id: record.installationId, p_platform: platform, p_token: token,
     p_chat: preferences.chat, p_jackpot: preferences.jackpot, p_ideas: preferences.ideas,
   })
   if (error) throw new Error('Serwer nie potwierdził rejestracji powiadomień.')
