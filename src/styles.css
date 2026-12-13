@@ -1105,3 +1105,9 @@ input:disabled, textarea:disabled { background: #f2f3f6; color: #9aa2b1; }
   height: 76px;
   inset: -2px;
 }
+
+/* Service status screen, independent of Supabase. */
+.backend-status-card { display: grid; gap: .9rem; justify-items: center; text-align: center; }
+.backend-status-card p { margin: 0; }
+.backend-status-card .backend-contact { text-decoration: none; justify-content: center; text-align: center; width: 100%; }
+.backend-status-card small { color: var(--muted); }

@@ -45,7 +45,7 @@ export function AuthScreen() {
     })
     setBusy(false)
 
-    if (error) setMessage('Nieprawidłowy kod gracza lub PIN.')
+    if (error) setMessage(error.code === 'invalid_credentials' ? 'Nieprawidłowy kod gracza lub PIN.' : 'Nie udało się zalogować. Spróbuj ponownie.')
   }
 
   const handleActivation = async (event: FormEvent) => {

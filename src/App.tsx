@@ -1,3 +1,4 @@
+import { BACKEND_RECOVERED_EVENT } from './lib/backendHealth'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { CalendarDays, ChevronLeft, ChevronRight, Lightbulb, LogOut, MessageCircle, RefreshCw, Settings, ShieldCheck, UsersRound } from 'lucide-react'
@@ -462,7 +463,12 @@ export default function App() {
     }
   }, [loadAvailability, loadIdeas, loadProfiles, loadUpcomingAvailability, session])
 
-  useEffect(() => { void loadAll() }, [loadAll])
+  useEffect(() => {
+    void loadAll()
+    const recovered = () => { void loadAll() }
+    window.addEventListener(BACKEND_RECOVERED_EVENT, recovered)
+    return () => window.removeEventListener(BACKEND_RECOVERED_EVENT, recovered)
+  }, [loadAll])
 
   useEffect(() => {
     if (!session) return
