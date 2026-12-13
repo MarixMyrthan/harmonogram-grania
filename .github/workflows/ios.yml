@@ -41,6 +41,8 @@ jobs:
         run: npm ci
       - name: Install pinned Capacitor dependencies
         run: npm run mobile:deps
+      - name: Run calendar regression tests
+        run: npm run test:mobile
       - name: Build packaged web interface
         run: npm run ios:build
       - name: Ensure CocoaPods is available

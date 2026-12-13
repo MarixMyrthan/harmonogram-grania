@@ -43,6 +43,8 @@ jobs:
         run: npm ci
       - name: Install pinned Capacitor dependencies
         run: npm run mobile:deps
+      - name: Run calendar regression tests
+        run: npm run test:mobile
       - name: Build packaged web interface
         run: npm run android:build
       - name: Setup Android SDK and command-line tools

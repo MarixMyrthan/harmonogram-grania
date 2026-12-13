@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core'
+import { nativeSessionStorage } from './nativeSessionStorage'
 import { createClient } from '@supabase/supabase-js'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim()
@@ -11,6 +13,7 @@ export const supabase = createClient(
   {
     auth: {
       persistSession: true,
+      ...(Capacitor.isNativePlatform() ? { storage: nativeSessionStorage } : {}),
       autoRefreshToken: true,
       detectSessionInUrl: false,
     },

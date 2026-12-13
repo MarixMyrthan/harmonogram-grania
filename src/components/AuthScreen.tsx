@@ -39,13 +39,15 @@ export function AuthScreen() {
     }
 
     setBusy(true)
-    const { error } = await supabase.auth.signInWithPassword({
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
       email: playerCodeToEmail(normalizedCode),
       password: pin,
     })
-    setBusy(false)
-
-    if (error) setMessage('Nieprawidłowy kod gracza lub PIN.')
+      if (error) setMessage('Nieprawidłowy kod gracza lub PIN.')
+    } catch {
+      setMessage('Nie udało się zapisać sesji lub połączyć z serwerem. Spróbuj ponownie.')
+    } finally { setBusy(false) }
   }
 
   const handleActivation = async (event: FormEvent) => {
