@@ -1111,3 +1111,34 @@ input:disabled, textarea:disabled { background: #f2f3f6; color: #9aa2b1; }
 .backend-status-card p { margin: 0; }
 .backend-status-card .backend-contact { text-decoration: none; justify-content: center; text-align: center; width: 100%; }
 .backend-status-card small { color: var(--muted); }
+
+/* Installed web app: safe areas and compact controls on phones. */
+html[data-pwa] .topbar { padding-top: max(.35rem, env(safe-area-inset-top)); padding-bottom: .35rem; padding-left: max(.75rem, env(safe-area-inset-left)); padding-right: max(.75rem, env(safe-area-inset-right)); height: auto; }
+html[data-pwa] .main-content { padding-bottom: calc(3rem + env(safe-area-inset-bottom)); }
+html[data-pwa] :is(.auth-page, .center-page, .dialog-backdrop) {
+  padding-top: max(1.25rem, env(safe-area-inset-top)); padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right));
+}
+html[data-pwa] :is(.chat-backdrop, .ideas-backdrop) { padding: 0; }
+html[data-pwa] :is(.chat-panel, .ideas-panel) {
+  padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+}
+html[data-pwa] .audio-notice { bottom: calc(1.2rem + env(safe-area-inset-bottom)); }
+@supports (height: 100dvh) {
+  html[data-pwa] :is(body,.center-page,.auth-page,.app-layout) { min-height: 100dvh; }
+  html[data-pwa] .chat-panel { height: 100dvh; }
+  html[data-pwa] .ideas-panel { max-height: 100dvh; }
+  html[data-pwa] .dialog { max-height: min(calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2.5rem),820px); }
+}
+@media (max-width: 720px) {
+  html[data-pwa] .topbar { min-height: 60px; flex-wrap: wrap; gap: .4rem; }
+  html[data-pwa] .brand-and-chat { flex-wrap: nowrap; gap: .35rem; }
+  html[data-pwa] .topbar-actions { margin-left: auto; gap: .35rem; }
+  html[data-pwa] .brand-inline > span { display: none; }
+  html[data-pwa] :is(.chat-trigger,.ideas-trigger) { width: 40px; height: 40px; padding: 0; justify-content: center; flex: 0 0 auto; }
+  html[data-pwa] .goku-secret-trigger { width: 48px; height: 48px; }
+  html[data-pwa] .goku-secret-icon { width: 42px; height: 42px; transform: none; }
+  html[data-pwa] .goku-hold-ring { width: 52px; height: 52px; }
+  html[data-pwa] :is(input,textarea,select) { font-size: max(16px,1em); }
+}

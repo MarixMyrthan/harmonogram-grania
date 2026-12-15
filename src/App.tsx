@@ -1,3 +1,4 @@
+import { onPwaResume } from './lib/pwa'
 import { BACKEND_RECOVERED_EVENT } from './lib/backendHealth'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
@@ -469,6 +470,12 @@ export default function App() {
     window.addEventListener(BACKEND_RECOVERED_EVENT, recovered)
     return () => window.removeEventListener(BACKEND_RECOVERED_EVENT, recovered)
   }, [loadAll])
+
+  useEffect(() => onPwaResume(() => {
+    if (!session) return
+    void loadAll()
+    if (isAdmin) void loadProtectedDays()
+  }), [session, loadAll, isAdmin, loadProtectedDays])
 
   useEffect(() => {
     if (!session) return

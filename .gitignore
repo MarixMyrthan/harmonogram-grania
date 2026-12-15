@@ -9,3 +9,6 @@ dist
 *.tsbuildinfo
 vite.config.js
 vite.config.d.ts
+
+# Generated PWA launcher icons (predev/prebuild)
+public/pwa-icons/

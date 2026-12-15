@@ -1,3 +1,4 @@
+import { onPwaResume } from '../lib/pwa'
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MessageCircle, RefreshCw, Send, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -46,6 +47,7 @@ export function ChatPanel({ profiles, currentUserId, onClose }: ChatPanelProps) 
   }, [])
 
   useEffect(() => { void loadMessages() }, [loadMessages])
+  useEffect(() => onPwaResume(() => { void loadMessages() }), [loadMessages])
 
   useEffect(() => {
     const channel = supabase
