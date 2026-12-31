@@ -766,9 +766,10 @@ function AccountCalendar({ userId }: { userId: string }) {
           </button>
           {mobile.updatePanel && (
             <button className="icon-button mobile-update-trigger" type="button" onClick={() => setUpdatesOpen(true)}
-              aria-label={mobile.updateAvailable ? "Aktualizacje — dostępna nowa wersja" : "Aktualizacje"} title="Aktualizacje">
+              aria-label={mobile.updateAvailable ? "Aktualizacje — dostępna nowa wersja" : "Aktualizacje"}
+              title={mobile.updateAvailable ? "Dostępna aktualizacja" : "Aktualizacje"}>
               <Download size={18} />
-              {mobile.updateAvailable && <span className="mobile-update-dot" aria-hidden="true" />}
+              {mobile.updateAvailable && <span className="mobile-update-badge" aria-hidden="true">!</span>}
             </button>
           )}
         </div>

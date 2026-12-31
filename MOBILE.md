@@ -120,7 +120,7 @@ Na życzenie właściciela wycofano powiadomienia push, lokalne przypomnienia i 
 
 ## Ustawienia pod ikoną koła zębatego
 
-W aplikacji mobilnej wersja, ręczne sprawdzanie aktualizacji, haptyka, i blokada biometryczna znajdują się w istniejącym oknie ustawień profilu, dostępnym przez koło zębate. Widok kalendarza nie zawiera osobnego panelu ustawień. Automatyczne sprawdzanie aktualizacji nadal działa przy uruchomieniu i wznowieniu; dostępna aktualizacja jest oznaczona kropką przy kole zębatym. Komunikat o utracie połączenia pozostaje widoczny na głównym ekranie. Strona WWW nie pokazuje sekcji mobilnej.
+Haptyka i blokada biometryczna są dostępne w ustawieniach profilu. Komunikat o utracie połączenia pozostaje widoczny na głównym ekranie. Strona WWW nie pokazuje sekcji mobilnej.
 
 ## Wycofanie widżetu
 
@@ -128,4 +128,4 @@ Widżet usunięto z Androida i iOS, wraz z rozszerzeniem WidgetKit, generatorem 
 
 ## Rozdzielenie ustawień i aktualizacji
 
-Na dole okna profilu znajduje się domyślnie zwinięty przycisk „Ustawienia aplikacji mobilnej” (haptyka i blokada aplikacji). Obok żółtej żarówki w nagłówku natywnej aplikacji znajduje się osobny przycisk Aktualizacje (ikona pobierania). Otwiera okno z numerem wersji, ręcznym sprawdzaniem Android oraz pobieraniem wydania. Kropka dostępnej aktualizacji jest przy nowym przycisku, nie przy kole zębatym. Automatyczne sprawdzanie Android nadal działa. W iOS okno podaje numer wersji i informację o braku skonfigurowanego kanału dystrybucji. Bez zmian w wersji WWW.
+Na dole okna profilu znajduje się domyślnie zwinięty przycisk „Ustawienia aplikacji mobilnej” (haptyka i blokada aplikacji). Obok żółtej żarówki w nagłówku natywnej aplikacji znajduje się osobny przycisk Aktualizacje (ikona pobierania). W Androidzie po wykryciu nowszej wersji w prawym górnym rogu ikony pojawia się ciemny wykrzyknik na żółtym tle. Przycisk otwiera okno z numerem wersji, opcją ręcznego sprawdzenia aktualizacji i odnośnikiem do pobrania. Po zainstalowaniu aktualnej wersji wykrzyknik znika. W iOS okno podaje numer wersji i informację o braku skonfigurowanego kanału dystrybucji. Bez zmian w wersji WWW.

@@ -1159,7 +1159,6 @@ html[data-platform='ios'] :is(input, textarea, select) { font-size: max(16px, 1e
 
 /* Mobile settings live inside the existing profile dialog. */
 .profile-settings-icon { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; }
-.mobile-update-dot { position: absolute; width: 8px; height: 8px; right: -3px; top: -3px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 0 2px var(--surface); }
 .profile-dialog .mobile-status { margin-bottom: 1.1rem; }
 .profile-dialog .mobile-settings { border: 0; padding: 0; }
 .main-content > .mobile-offline { margin: 0 0 .8rem; }
@@ -1172,7 +1171,21 @@ html[data-platform='ios'] :is(input, textarea, select) { font-size: max(16px, 1e
 
 /* Mobile-only controls: separate updates from profile preferences. */
 .mobile-update-trigger { position: relative; flex: 0 0 auto; color: var(--primary); }
-.mobile-update-trigger .mobile-update-dot { right: 3px; top: 3px; }
+.mobile-update-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #fbbf24;
+  color: #172033;
+  box-shadow: 0 0 0 2px var(--surface);
+  font: 900 14px/1 system-ui, sans-serif;
+  pointer-events: none;
+}
 .mobile-updates-dialog { width: min(100%, 440px); }
 .mobile-update-panel { gap: .85rem; margin-bottom: 0; }
 .mobile-update-panel > .secondary-button { justify-self: start; }
