@@ -14,3 +14,8 @@ export function normalizePin(value: string): string {
 export function isValidPin(value: string): boolean {
   return /^\d{6}$/.test(value)
 }
+
+// An activation can succeed even if its automatic sign-in fails.
+export function activationCodeForAccount(code: string | null, email?: string): string | null {
+  return code && playerCodeToEmail(code) === email?.toLowerCase() ? code : null
+}

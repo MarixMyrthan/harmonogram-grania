@@ -1,5 +1,4 @@
 import type { Availability, Profile } from '../types'
-import { toDateKey } from './date.ts'
 
 export interface CandidateDate {
   day: string
@@ -11,7 +10,7 @@ export interface CandidateDate {
 export function findUpcomingDates(
   profiles: Profile[],
   availability: Availability[],
-  today = toDateKey(new Date()),
+  today: string,
   limit = 4,
 ): CandidateDate[] {
   if (profiles.length === 0 || limit <= 0) return []

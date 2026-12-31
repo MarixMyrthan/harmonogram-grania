@@ -82,13 +82,13 @@ Publikacja publiczna jest domyślnie wyłączona. Po testach fizycznych i skonfi
 
 Wibracje przy zapisie i JACKPOT pozostają dostępne. Nie planujemy lokalnych ani serwerowych powiadomień.
 
-## Eksport do kalendarza i utrata połączenia
+## Utrata połączenia
 
-W szczegółach dnia aplikacja tworzy plik ICS w pamięci podręcznej i otwiera natywne menu udostępniania. Wybierz cały dzień albo własną godzinę i czas trwania; daty godzinowe są zapisywane w UTC. Zdarzenie jest wstępne, bez danych innych uczestników. Import zależy od aplikacji kalendarza w telefonie; nie jest to bezpośredni zapis do systemowej bazy kalendarza ani synchronizacja dwukierunkowa. Dla otwartego formularza edycja nie jest nadpisywana przez odświeżenie danych; przy wykrytym braku połączenia blokujemy zapis dostępności i wysyłkę czatu. Nie kolejkujemy zmian i nie zapisujemy prywatnych danych offline na dysku. Po zamknięciu formularza szkic przepada.
+Odświeżenie danych nie nadpisuje zmian w otwartym formularzu. Bez połączenia z internetem aplikacja blokuje zapis dostępności i wysyłkę wiadomości na czacie. Po zamknięciu formularza szkic przepada. Aplikacja nie kolejkuje zmian ani nie zapisuje danych prywatnych na dysku do użytku offline.
 
 ## Ochrona sesji i regresje
 
-Natywna aplikacja używa @aparajita/capacitor-secure-storage 8.0.1 jako adaptera Supabase Auth: Android Keystore i iOS Keychain (tylko bieżące urządzenie, bez iCloud). Starsza sesja z WebView jest przenoszona po udanym odczycie/zapisie magazynu, bez awaryjnego zapisu tokenów w localStorage. Nowa instalacja usuwa wcześniejsze dane z dedykowanego prefiksu Keychain. Nie przechowujemy PIN-u użytkownika. Strona WWW pozostaje przy standardowym adapterze Supabase. Błąd magazynu może wymagać ponownego logowania. To nie jest blokada biometryczna i nie zabezpiecza przed przejęciem odblokowanego urządzenia. Testy na fizycznych urządzeniach muszą objąć migrację sesji, odświeżanie tokenu, wylogowanie i reinstalację. CI uruchamia też cztery testy kalendarza i eksportu ICS przed kompilacją.
+Natywna aplikacja używa @aparajita/capacitor-secure-storage 8.0.1 jako adaptera Supabase Auth: Android Keystore i iOS Keychain (tylko bieżące urządzenie, bez iCloud). Starsza sesja z WebView jest przenoszona po udanym odczycie/zapisie magazynu, bez awaryjnego zapisu tokenów w localStorage. Nowa instalacja usuwa wcześniejsze dane z dedykowanego prefiksu Keychain. Nie przechowujemy PIN-u użytkownika. Strona WWW pozostaje przy standardowym adapterze Supabase. Błąd magazynu może wymagać ponownego logowania. To nie jest blokada biometryczna i nie zabezpiecza przed przejęciem odblokowanego urządzenia. Testy na fizycznych urządzeniach muszą objąć migrację sesji, odświeżanie tokenu, wylogowanie i reinstalację. Przed kompilacją CI uruchamia testy kalendarza, wspólnych terminów i obsługi awarii połączenia.
 
 ## Opcjonalna lokalna blokada aplikacji
 
@@ -116,7 +116,7 @@ Przed pierwszym wydaniem uruchom lokalnie `scripts/setup-android-signing.ps1` z 
 
 ## Uproszczenie funkcji mobilnych
 
-Na życzenie właściciela wycofano powiadomienia push, lokalne przypomnienia i zapisywanie terminów offline. Nie ma potrzeby konfigurowania Firebase ani APNs. Przy uruchomieniu aplikacja próbuje usunąć poprzednią lokalną kopię terminów oraz anulować oczekujące i dostarczone lokalne powiadomienia; plugin lokalnych powiadomień pozostaje wyłącznie do sprzątania po starszych wersjach. Nie są żądane uprawnienia ani tworzone nowe przypomnienia. Zachowano sesję, biometrię, eksport ICS, sprawdzanie aktualizacji i zabezpieczenia przed zapisem bez internetu. Dane już wczytane w pamięci mogą pozostać widoczne do odzyskania połączenia. Nie wykonano migracji w Supabase.
+Na życzenie właściciela wycofano powiadomienia push, lokalne przypomnienia i zapisywanie terminów offline. Nie ma potrzeby konfigurowania Firebase ani APNs. Przy uruchomieniu aplikacja próbuje usunąć poprzednią lokalną kopię terminów oraz anulować oczekujące i dostarczone lokalne powiadomienia; plugin lokalnych powiadomień pozostaje wyłącznie do sprzątania po starszych wersjach. Nie są żądane uprawnienia ani tworzone nowe przypomnienia. Zachowano sesję, biometrię, sprawdzanie aktualizacji i zabezpieczenia przed zapisem bez internetu. Dane już wczytane w pamięci mogą pozostać widoczne do odzyskania połączenia. Nie wykonano migracji w Supabase.
 
 ## Ustawienia pod ikoną koła zębatego
 

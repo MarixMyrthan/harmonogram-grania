@@ -25,6 +25,7 @@ interface IdeasPanelProps {
   availability: Availability[]
   ideas: MeetingIdea[]
   votes: MeetingIdeaVote[]
+  today: string
   currentUserId: string
   isAdmin: boolean
   onClose: () => void
@@ -36,21 +37,27 @@ export function IdeasPanel({
   availability,
   ideas,
   votes,
+  today,
   currentUserId,
   isAdmin,
   onClose,
   onDataChanged,
 }: IdeasPanelProps) {
   const candidateDates = useMemo(
-    () => findUpcomingDates(profiles, availability),
-    [availability, profiles],
+    () => findUpcomingDates(profiles, availability, today),
+    [availability, profiles, today],
   )
   const [title, setTitle] = useState('')
   const [day, setDay] = useState(candidateDates[0]?.day || '')
   const [creating, setCreating] = useState(false)
-  const [busyIdeaId, setBusyIdeaId] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const busy = creating || saving || refreshing
+  const activeIdeas = useMemo(
+    () => ideas.filter((idea) => idea.day >= today),
+    [ideas, today],
+  )
   const profileById = useMemo(
     () => new Map(profiles.map((profile) => [profile.id, profile])),
     [profiles],
@@ -73,14 +80,18 @@ export function IdeasPanel({
     setDay(candidateDates[0]?.day || '')
   }, [candidateDates, day])
 
-  const refresh = async () => {
+  const refresh = async (confirmation?: string) => {
     setRefreshing(true)
     setError(null)
 
     try {
       await onDataChanged()
     } catch {
-      setError('Nie udało się odświeżyć propozycji gier.')
+      setError(
+        confirmation
+          ? `${confirmation} Nie udało się odświeżyć listy.`
+          : 'Nie udało się odświeżyć propozycji gier.',
+      )
     } finally {
       setRefreshing(false)
     }
@@ -90,7 +101,7 @@ export function IdeasPanel({
     event.preventDefault()
     const normalizedTitle = title.trim()
 
-    if (!normalizedTitle || creating) return
+    if (!normalizedTitle || busy) return
     if (!candidateDates.some((candidate) => candidate.day === day)) {
       setError('Wybrany termin nie jest już dostępny na liście najbliższych terminów grania.')
       return
@@ -99,81 +110,96 @@ export function IdeasPanel({
     setCreating(true)
     setError(null)
 
-    const { error: insertError } = await supabase.from('meeting_ideas').insert({
-      author_id: currentUserId,
-      day,
-      title: normalizedTitle,
-    })
+    try {
+      const { error: insertError } = await supabase.from('meeting_ideas').insert({
+        author_id: currentUserId,
+        day,
+        title: normalizedTitle,
+      })
 
-    if (insertError) {
-      setError(
-        insertError.code === '23505'
-          ? 'Taka gra dla tego terminu już istnieje.'
-          : 'Nie udało się dodać gry.',
-      )
-    } else {
+      if (insertError) {
+        setError(
+          insertError.code === '23505'
+            ? 'Taka gra dla tego terminu już istnieje.'
+            : 'Nie udało się dodać gry.',
+        )
+        return
+      }
+
       setTitle('')
-      await onDataChanged()
+      await refresh('Dodano grę.')
+    } catch {
+      setError('Nie udało się potwierdzić zapisu. Odśwież listę przed ponowną próbą.')
+    } finally {
+      setCreating(false)
     }
-
-    setCreating(false)
   }
 
   const setVote = async (
     ideaId: string,
     nextVote: MeetingIdeaVoteValue,
   ) => {
-    if (busyIdeaId) return
-    setBusyIdeaId(ideaId)
+    if (busy) return
+    setSaving(true)
     setError(null)
 
-    const currentVote = (votesByIdea.get(ideaId) || []).find(
-      (vote) => vote.user_id === currentUserId,
-    )
+    try {
+      const currentVote = (votesByIdea.get(ideaId) || []).find(
+        (vote) => vote.user_id === currentUserId,
+      )
+      const withdrawing = currentVote?.vote === nextVote
+      const result = withdrawing
+        ? await supabase
+            .from('meeting_idea_votes')
+            .delete()
+            .eq('idea_id', ideaId)
+            .eq('user_id', currentUserId)
+        : await supabase.from('meeting_idea_votes').upsert(
+            {
+              idea_id: ideaId,
+              user_id: currentUserId,
+              vote: nextVote,
+            },
+            { onConflict: 'idea_id,user_id' },
+          )
 
-    const result = currentVote?.vote === nextVote
-      ? await supabase
-          .from('meeting_idea_votes')
-          .delete()
-          .eq('idea_id', ideaId)
-          .eq('user_id', currentUserId)
-      : await supabase.from('meeting_idea_votes').upsert(
-          {
-            idea_id: ideaId,
-            user_id: currentUserId,
-            vote: nextVote,
-          },
-          { onConflict: 'idea_id,user_id' },
-        )
+      if (result.error) {
+        setError('Nie udało się zapisać głosu.')
+        return
+      }
 
-    if (result.error) {
-      setError('Nie udało się zapisać głosu.')
-    } else {
-      await onDataChanged()
+      await refresh(withdrawing ? 'Wycofano głos.' : 'Zapisano głos.')
+    } catch {
+      setError('Nie udało się potwierdzić zmiany głosu. Odśwież listę przed ponowną próbą.')
+    } finally {
+      setSaving(false)
     }
-
-    setBusyIdeaId(null)
   }
 
   const deleteIdea = async (idea: MeetingIdea) => {
-    if (!isAdmin || busyIdeaId) return
+    if (!isAdmin || busy) return
     if (!window.confirm(`Usunąć grę „${idea.title}”?`)) return
 
-    setBusyIdeaId(idea.id)
+    setSaving(true)
     setError(null)
 
-    const { error: deleteError } = await supabase
-      .from('meeting_ideas')
-      .delete()
-      .eq('id', idea.id)
+    try {
+      const { error: deleteError } = await supabase
+        .from('meeting_ideas')
+        .delete()
+        .eq('id', idea.id)
 
-    if (deleteError) {
-      setError('Nie udało się usunąć gry.')
-    } else {
-      await onDataChanged()
+      if (deleteError) {
+        setError('Nie udało się usunąć gry.')
+        return
+      }
+
+      await refresh('Usunięto grę.')
+    } catch {
+      setError('Nie udało się potwierdzić usunięcia. Odśwież listę przed ponowną próbą.')
+    } finally {
+      setSaving(false)
     }
-
-    setBusyIdeaId(null)
   }
 
   return (
@@ -195,7 +221,7 @@ export function IdeasPanel({
               className="icon-button"
               type="button"
               onClick={() => void refresh()}
-              disabled={refreshing}
+              disabled={busy}
               aria-label="Odśwież gry"
               title="Odśwież gry"
             >
@@ -244,7 +270,7 @@ export function IdeasPanel({
           <button
             className="primary-button"
             type="submit"
-            disabled={creating || !title.trim() || !day}
+            disabled={busy || !title.trim() || !day}
           >
             <Plus size={18} /> {creating ? 'Dodawanie…' : 'Dodaj grę'}
           </button>
@@ -259,15 +285,14 @@ export function IdeasPanel({
         </div>
 
         <div className="ideas-list" aria-live="polite">
-          {ideas.length === 0 ? (
+          {activeIdeas.length === 0 ? (
             <p className="empty-state">Brak aktywnych propozycji. Dodaj pierwszą grę.</p>
-          ) : ideas.map((idea) => {
+          ) : activeIdeas.map((idea) => {
             const ideaVotes = votesByIdea.get(idea.id) || []
             const upCount = ideaVotes.filter((vote) => vote.vote === 'up').length
             const downCount = ideaVotes.filter((vote) => vote.vote === 'down').length
             const ownVote = ideaVotes.find((vote) => vote.user_id === currentUserId)?.vote
             const accepted = requiredUpVotes > 0 && upCount >= requiredUpVotes
-            const busy = busyIdeaId === idea.id
 
             return (
               <article className={`idea-card${accepted ? ' accepted' : ''}`} key={idea.id}>

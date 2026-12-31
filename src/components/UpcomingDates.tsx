@@ -10,6 +10,7 @@ import type {
 } from '../types'
 
 interface UpcomingDatesProps {
+  today: string
   profiles: Profile[]
   availability: Availability[]
   ideas: MeetingIdea[]
@@ -17,14 +18,15 @@ interface UpcomingDatesProps {
 }
 
 export function UpcomingDates({
+  today,
   profiles,
   availability,
   ideas,
   votes,
 }: UpcomingDatesProps) {
   const dates = useMemo(
-    () => findUpcomingDates(profiles, availability),
-    [availability, profiles],
+    () => findUpcomingDates(profiles, availability, today),
+    [availability, profiles, today],
   )
 
   const profileById = useMemo(

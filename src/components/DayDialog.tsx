@@ -1,5 +1,4 @@
 import { useNativeOnline } from '../lib/nativeOnline'
-import { DayCalendarExport } from './DayCalendarExport'
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, CircleHelp, Clock3, MessageSquareText, Pin, PinOff, Trash2, X } from 'lucide-react'
 import { Avatar } from './Avatar'
@@ -110,7 +109,7 @@ export function DayDialog({
           <button
             className={`day-retention-toggle${protectedFromCleanup ? ' enabled' : ''}`}
             type="button"
-            disabled={protectionBusy}
+            disabled={busy || protectionBusy}
             onClick={() => onToggleProtection(!protectedFromCleanup)}
             aria-pressed={protectedFromCleanup}
           >
@@ -122,10 +121,8 @@ export function DayDialog({
           </button>
         )}
 
-        <DayCalendarExport key={'calendar-' + day} day={day} />
-
         <form className="own-availability" onSubmit={submit}>
-          <fieldset className="status-fieldset">
+          <fieldset className="status-fieldset" disabled={busy}>
             <legend>Twoja odpowiedź</legend>
             <div className="status-options">
               <label className={`status-option${status === 'available' ? ' selected' : ''}`}>
@@ -153,7 +150,7 @@ export function DayDialog({
               onChange={event => { edited.current = true; setNote(event.target.value.slice(0, 200)) }}
               placeholder="np. od 19:00, muszę jeszcze potwierdzić…"
               rows={3}
-              disabled={!status}
+              disabled={!status || busy}
             />
             <small className="character-count">{note.length}/200</small>
           </label>

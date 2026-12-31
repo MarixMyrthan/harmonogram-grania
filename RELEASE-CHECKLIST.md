@@ -2,7 +2,7 @@
 
 ## Automatyczne kontrole
 
-- Testy logiki kalendarza, eksportu ICS.
+- Testy kalendarza, wspólnych terminów i obsługi awarii połączenia.
 - Budowanie TypeScript, Vite i natywnych projektów.
 - Kontrola integralności ZIP/APK/IPA, identyfikatora aplikacji, numerów wersji oraz obecności lokalnej aplikacji WWW.
 - Podpis i suma SHA-256 APK; BUILD-INFO.json zawiera wersję, commit, rozmiar i sumę.
@@ -19,7 +19,7 @@
 | Biometria | Włączenie, anulowanie, blokada w tle, kod urządzenia, odzyskanie przez wylogowanie |
 | Utrata połączenia | Tryb samolotowy, komunikat o braku sieci, blokada zapisów, ponowne połączenie |
 | Media | Dźwięki, wideo, JACKPOT, powrót z tła |
-| System | Powrót Android, klawiatura, obrót, eksport ICS |
+| System | Powrót Android, klawiatura, obrót |
 | Aktualizacja | Instalacja dwóch kolejnych APK podpisanych tym samym kluczem bez utraty sesji |
 | iOS | Podpisana instalacja, powyższe funkcje dostępne na iOS, Face ID, safe area |
 

@@ -12,6 +12,12 @@ interface ChatPanelProps {
   onClose: () => void
 }
 
+function latestMessages(rows: ChatMessage[]): ChatMessage[] {
+  return [...new Map(rows.map((row) => [row.id, row])).values()]
+    .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id))
+    .slice(-100)
+}
+
 function formatTime(value: string): string {
   return new Intl.DateTimeFormat('pl-PL', {
     day: '2-digit',
@@ -31,21 +37,42 @@ export function ChatPanel({ profiles, currentUserId, onClose }: ChatPanelProps) 
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const profileById = useMemo(() => new Map(profiles.map((profile) => [profile.id, profile])), [profiles])
 
+  // Keep only arrivals since the latest request started, so a refresh can still remove old messages.
+  const duringLoad = useRef<ChatMessage[] | null>(null)
+  const deletedDuringSend = useRef<Set<string> | null>(null)
+
+  const receive = useCallback((incoming: ChatMessage) => {
+    duringLoad.current?.push(incoming)
+    setMessages((current) => current.some((item) => item.id === incoming.id)
+      ? current
+      : latestMessages([...current, incoming]))
+  }, [])
+
   const loadMessages = useCallback(async () => {
+    const arrivals: ChatMessage[] = []
+    duringLoad.current = arrivals
     setLoading(true)
     setError(null)
-    const { data, error: queryError } = await supabase
-      .from('chat_messages')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(100)
+    try {
+      const { data, error: queryError } = await supabase
+        .from('chat_messages')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(100)
 
-    if (queryError) {
-      setError('Nie udało się pobrać wiadomości czatu.')
-    } else {
-      setMessages(((data || []) as ChatMessage[]).reverse())
+      if (queryError) throw queryError
+      if (duringLoad.current === arrivals) {
+        setMessages(latestMessages([...(data || []), ...arrivals]))
+      }
+    } catch {
+      if (duringLoad.current === arrivals) setError('Nie udało się pobrać wiadomości czatu.')
+    } finally {
+      if (duringLoad.current === arrivals) {
+        duringLoad.current = null
+        setLoading(false)
+      }
     }
-    setLoading(false)
   }, [])
 
   useEffect(() => { void loadMessages() }, [loadMessages])
@@ -61,11 +88,13 @@ export function ChatPanel({ profiles, currentUserId, onClose }: ChatPanelProps) 
       .channel('meeting-chat-live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, (payload) => {
         if (payload.eventType === 'INSERT') {
-          const incoming = payload.new as ChatMessage
-          setMessages((current) => current.some((message) => message.id === incoming.id)
-            ? current
-            : [...current, incoming].slice(-100))
+          receive(payload.new as ChatMessage)
           return
+        }
+        if (payload.eventType === 'DELETE') {
+          const id = payload.old.id
+          deletedDuringSend.current?.add(id)
+          setMessages((current) => current.filter((item) => item.id !== id))
         }
 
         void loadMessages()
@@ -73,7 +102,7 @@ export function ChatPanel({ profiles, currentUserId, onClose }: ChatPanelProps) 
       .subscribe()
 
     return () => { void supabase.removeChannel(channel) }
-  }, [loadMessages])
+  }, [loadMessages, receive])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: messages.length > 1 ? 'smooth' : 'auto' })
@@ -84,23 +113,28 @@ export function ChatPanel({ profiles, currentUserId, onClose }: ChatPanelProps) 
     const message = draft.trim()
     if (!message || sending || !online) return
 
+    if (deletedDuringSend.current) return
+    const deleted = new Set<string>()
+    deletedDuringSend.current = deleted
     setSending(true)
+    setDraft('')
     setError(null)
-    const { data, error: insertError } = await supabase.from('chat_messages').insert({
-      user_id: currentUserId,
-      message,
-    }).select('*').single()
+    try {
+      const { data, error: insertError } = await supabase.from('chat_messages').insert({
+        user_id: currentUserId,
+        message,
+      }).select('*').single()
 
-    if (insertError) {
-      setError('Nie udało się wysłać wiadomości.')
-    } else {
+      if (insertError || !data) throw insertError
       const sent = data as ChatMessage
-      setMessages((current) => current.some((item) => item.id === sent.id)
-        ? current
-        : [...current, sent].slice(-100))
-      setDraft('')
+      if (!deleted.has(sent.id)) receive(sent)
+    } catch {
+      setDraft((current) => current || draft)
+      setError('Nie udało się wysłać wiadomości.')
+    } finally {
+      deletedDuringSend.current = null
+      setSending(false)
     }
-    setSending(false)
   }
 
   const onDraftKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {

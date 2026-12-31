@@ -1,3 +1,5 @@
+import { useWarsawDay } from './lib/useWarsawDay'
+import { activationCodeForAccount } from './lib/auth'
 import { BACKEND_RECOVERED_EVENT } from './lib/backendHealth'
 import { logoutFromCalendar } from './lib/logout'
 import { useNativeOnline } from './lib/nativeOnline'
@@ -19,7 +21,7 @@ import { SecretVideo } from './components/SecretVideo'
 import { SonGokuTrigger } from './components/SonGokuTrigger'
 import { ProfileDialog } from './components/ProfileDialog'
 import { UpcomingDates } from './components/UpcomingDates'
-import { addMonths, endOfMonth, longDateLabel, monthLabel, startOfMonth, toDateKey } from './lib/date'
+import { addMonths, endOfMonth, fromDateKey, longDateLabel, monthLabel, startOfMonth, toDateKey } from './lib/date'
 import { detectClientInfo } from './lib/clientInfo'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import type { Availability, AvailabilityStatus, MeetingEvent, MeetingIdea, MeetingIdeaVote, Profile } from './types'
@@ -90,14 +92,15 @@ export default function App() {
     let receivedEvent = false
     const apply = (next: Session | null) => {
       if (disposed) return
+      const code = sessionStorage.getItem('new-player-code')
+      if (code && !activationCodeForAccount(code, next?.user.email)) {
+        sessionStorage.removeItem('new-player-code')
+      }
       setSession(next)
       setAuthReady(true)
     }
-    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       receivedEvent = true
-      if (event === 'SIGNED_OUT') {
-        sessionStorage.removeItem('new-player-code')
-      }
       apply(next)
     })
     void supabase.auth.getSession().then(({ data }) => {
@@ -109,13 +112,14 @@ export default function App() {
   if (!isSupabaseConfigured) return <SetupError />
   if (!authReady) return <LoadingScreen />
   if (!session) return <AuthScreen />
-  return <AccountCalendar key={session.user.id} userId={session.user.id} />
+  return <AccountCalendar key={session.user.id} userId={session.user.id} email={session.user.email} />
 }
 
-function AccountCalendar({ userId }: { userId: string }) {
+function AccountCalendar({ userId, email }: { userId: string; email?: string }) {
   const online = useNativeOnline()
   const mobile = useMobileStatus()
-  const [month, setMonth] = useState(startOfMonth(new Date()))
+  const today = useWarsawDay()
+  const [month, setMonth] = useState(() => startOfMonth(fromDateKey(today)))
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [availability, setAvailability] = useState<Availability[]>([])
   const [upcomingAvailability, setUpcomingAvailability] = useState<Availability[]>([])
@@ -146,7 +150,7 @@ function AccountCalendar({ userId }: { userId: string }) {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [blockedTrack, setBlockedTrack] = useState<BlockedTrack | null>(null)
-  const [newCode, setNewCode] = useState<string | null>(() => sessionStorage.getItem('new-player-code'))
+  const [newCode, setNewCode] = useState<string | null>(() => activationCodeForAccount(sessionStorage.getItem('new-player-code'), email))
   const jackpotAudioRef = useRef<HTMLAudioElement | null>(null)
   const marioAudioRef = useRef<HTMLAudioElement | null>(null)
   const gokuAudioRef = useRef<HTMLAudioElement | null>(null)
@@ -429,7 +433,7 @@ function AccountCalendar({ userId }: { userId: string }) {
   }, [userId])
 
   const loadAvailability = useCallback(async () => {
-        const request = ++availabilityRequest.current
+    const request = ++availabilityRequest.current
     const from = toDateKey(startOfMonth(month))
     const to = toDateKey(endOfMonth(month))
     const { data, error: queryError } = await supabase
@@ -438,30 +442,29 @@ function AccountCalendar({ userId }: { userId: string }) {
       .gte('day', from)
       .lte('day', to)
       .order('day')
+    if (request !== availabilityRequest.current) return
     if (queryError) throw queryError
-    if (request === availabilityRequest.current) setAvailability((data || []) as Availability[])
+    setAvailability((data || []) as Availability[])
   }, [month, userId])
 
   const loadUpcomingAvailability = useCallback(async () => {
     const request = ++upcomingRequest.current
-    const today = new Date()
     const { data, error: queryError } = await supabase
       .from('availability')
       .select('*')
-      .gte('day', toDateKey(today))
+      .gte('day', today)
       .order('day')
 
     if (queryError) throw queryError
     if (request === upcomingRequest.current) setUpcomingAvailability((data || []) as Availability[])
-  }, [userId])
-
+  }, [today, userId])
 
   const loadIdeas = useCallback(async () => {
     const request = ++ideasRequest.current
     const { data: ideasData, error: ideasError } = await supabase
       .from('meeting_ideas')
       .select('*')
-      .gte('day', toDateKey(new Date()))
+      .gte('day', today)
       .order('day')
       .order('created_at')
 
@@ -485,14 +488,15 @@ function AccountCalendar({ userId }: { userId: string }) {
     if (request !== ideasRequest.current) return
     setMeetingIdeas(resolvedIdeas)
     setIdeaVotes((votesData || []) as MeetingIdeaVote[])
-  }, [userId])
+  }, [today, userId])
 
-  const loadProtectedDays = useCallback(async () => {
-    
+  const adminRequest = useRef(0)
+  const loadProtectedDays = useCallback(async (request: number) => {
     const { data, error: protectedDaysError } = await supabase.functions.invoke('admin-control', {
       body: { action: 'protected-days' },
     })
 
+    if (request !== adminRequest.current) return
     if (protectedDaysError) {
       console.warn('Nie udało się pobrać chronionych terminów.', protectedDaysError)
       return
@@ -500,6 +504,34 @@ function AccountCalendar({ userId }: { userId: string }) {
 
     setProtectedDays(Array.isArray(data?.days) ? data.days.map(String) : [])
   }, [userId])
+
+  const refreshAdmin = useCallback(async () => {
+    const request = ++adminRequest.current
+    if (!navigator.onLine) return
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-control', { body: { action: 'status' } })
+      if (request !== adminRequest.current) return
+      if (error) throw error
+      const admin = data?.isAdmin === true
+      setIsAdmin(admin)
+      if (!admin) {
+        setAdminOpen(false)
+        setProtectedDays([])
+        return
+      }
+      await loadProtectedDays(request)
+    } catch {
+      if (request !== adminRequest.current) return
+      setIsAdmin(false)
+      setAdminOpen(false)
+      setProtectedDays([])
+    }
+  }, [loadProtectedDays])
+
+  useEffect(() => {
+    void refreshAdmin()
+    return () => { ++adminRequest.current }
+  }, [refreshAdmin])
 
   const loadAll = useCallback(async () => {
     if (!navigator.onLine) { setLoading(false); return }
@@ -517,10 +549,13 @@ function AccountCalendar({ userId }: { userId: string }) {
 
   useEffect(() => {
     void loadAll()
-    const recovered = () => { void loadAll() }
+    const recovered = () => {
+      void loadAll()
+      void refreshAdmin()
+    }
     window.addEventListener(BACKEND_RECOVERED_EVENT, recovered)
     return () => window.removeEventListener(BACKEND_RECOVERED_EVENT, recovered)
-  }, [loadAll])
+  }, [loadAll, refreshAdmin])
 
   // Native Back closes the visible overlay first; on the main screen it minimizes.
   const handleNativeBack = useCallback(() => {
@@ -543,13 +578,13 @@ function AccountCalendar({ userId }: { userId: string }) {
   useNativeLifecycle(handleNativeBack)
 
   useEffect(() => {
-        const refresh = () => {
+    const refresh = () => {
       void loadAll()
-      if (isAdmin) void loadProtectedDays()
+      void refreshAdmin()
     }
     window.addEventListener(NATIVE_RESUME_EVENT, refresh)
     return () => window.removeEventListener(NATIVE_RESUME_EVENT, refresh)
-  }, [userId, loadAll, isAdmin, loadProtectedDays])
+  }, [loadAll, refreshAdmin])
 
 
   useEffect(() => {
@@ -593,16 +628,6 @@ function AccountCalendar({ userId }: { userId: string }) {
 
     return () => { void supabase.removeChannel(channel) }
   }, [playTrack, userId])
-
-  useEffect(() => {
-    supabase.functions.invoke('admin-control', { body: { action: 'status' } })
-      .then(({ data, error }) => {
-        const admin = !error && Boolean(data?.isAdmin)
-        setIsAdmin(admin)
-        if (admin) void loadProtectedDays()
-      })
-      .catch(() => setIsAdmin(false))
-  }, [loadProtectedDays, userId])
 
   useEffect(() => {
     
@@ -669,30 +694,30 @@ function AccountCalendar({ userId }: { userId: string }) {
     const existing = availability.find((entry) => entry.day === selectedDay && entry.user_id === userId)
 
     try {
-    const result = status
-      ? await supabase.from('availability').upsert(
-          {
-            user_id: userId,
-            day: selectedDay,
-            status,
-            note: note || null,
-          },
-          { onConflict: 'user_id,day' },
-        )
-      : existing
-        ? await supabase.from('availability').delete().eq('id', existing.id)
-        : { error: null }
+      const result = status
+        ? await supabase.from('availability').upsert(
+            {
+              user_id: userId,
+              day: selectedDay,
+              status,
+              note: note || null,
+            },
+            { onConflict: 'user_id,day' },
+          )
+        : existing
+          ? await supabase.from('availability').delete().eq('id', existing.id)
+          : { error: null }
 
-    if (result.error) {
+      if (result.error) throw result.error
+      successHaptic()
+      setSelectedDay(null)
+      try { await Promise.all([loadAvailability(), loadUpcomingAvailability()]) }
+      catch { setError('Odpowiedź zapisana. Nie udało się odświeżyć kalendarza.') }
+    } catch {
       setDaySaveError('Nie udało się zapisać odpowiedzi. Spróbuj ponownie.')
-      return
+    } finally {
+      setSaving(false)
     }
-    successHaptic()
-    setSelectedDay(null)
-    try { await Promise.all([loadAvailability(), loadUpcomingAvailability()]) }
-    catch { setError('Odpowiedź zapisana. Nie udało się odświeżyć kalendarza.') }
-    } catch { setDaySaveError('Nie udało się zapisać odpowiedzi. Spróbuj ponownie.') }
-    finally { setSaving(false) }
   }
 
   const toggleDayProtection = async (day: string, protectedFromCleanup: boolean) => {
@@ -701,24 +726,24 @@ function AccountCalendar({ userId }: { userId: string }) {
     setProtectionBusy(true)
     setError(null)
 
-    const { error: protectionError } = await supabase.functions.invoke('admin-control', {
-      body: {
-        action: 'set-day-protection',
-        day,
-        protected: protectedFromCleanup,
-      },
-    })
+    try {
+      const { error: protectionError } = await supabase.functions.invoke('admin-control', {
+        body: {
+          action: 'set-day-protection',
+          day,
+          protected: protectedFromCleanup,
+        },
+      })
 
-    setProtectionBusy(false)
-
-    if (protectionError) {
+      if (protectionError) throw protectionError
+      setProtectedDays((current) => protectedFromCleanup
+        ? [...new Set([...current, day])]
+        : current.filter((item) => item !== day))
+    } catch {
       setError('Nie udało się zmienić ochrony terminu przed automatycznym usunięciem.')
-      return
+    } finally {
+      setProtectionBusy(false)
     }
-
-    setProtectedDays((current) => protectedFromCleanup
-      ? [...new Set([...current, day])]
-      : current.filter((item) => item !== day))
   }
 
   const dismissNewCode = () => {
@@ -741,7 +766,7 @@ function AccountCalendar({ userId }: { userId: string }) {
     return <main className="center-page"><section className="status-card">
       <h1>Nie udało się zweryfikować konta</h1>
       <p>{error}</p>
-      <button className="secondary-button" type="button" disabled={loading} onClick={() => void loadAll()}>Spróbuj ponownie</button>
+      <button className="secondary-button" type="button" disabled={loading} onClick={() => { void loadAll(); void refreshAdmin() }}>Spróbuj ponownie</button>
       <button className="secondary-button" type="button" onClick={() => void logoutFromCalendar('local')}>Wyloguj</button>
     </section></main>
   }
@@ -806,12 +831,13 @@ function AccountCalendar({ userId }: { userId: string }) {
 
         <section className="page-heading">
           <UpcomingDates
+            today={today}
             profiles={profiles}
             availability={upcomingAvailability}
             ideas={meetingIdeas}
             votes={ideaVotes}
           />
-          <button className="secondary-button" type="button" onClick={() => void loadAll()} disabled={loading}>
+          <button className="secondary-button" type="button" onClick={() => { void loadAll(); void refreshAdmin() }} disabled={loading}>
             <RefreshCw size={17} className={loading ? 'spin' : ''} /> Odśwież
           </button>
         </section>
@@ -823,12 +849,13 @@ function AccountCalendar({ userId }: { userId: string }) {
             <button className="icon-button" type="button" onClick={() => setMonth((current) => addMonths(current, -1))} aria-label="Poprzedni miesiąc"><ChevronLeft /></button>
             <div>
               <h2>{monthLabel(month)}</h2>
-              <button className="text-button" type="button" onClick={() => setMonth(startOfMonth(new Date()))}>Przejdź do bieżącego miesiąca</button>
+              <button className="text-button" type="button" onClick={() => setMonth(startOfMonth(fromDateKey(today)))}>Przejdź do bieżącego miesiąca</button>
             </div>
             <button className="icon-button" type="button" onClick={() => setMonth((current) => addMonths(current, 1))} aria-label="Następny miesiąc"><ChevronRight /></button>
           </div>
 
           <CalendarView
+            today={today}
             month={month}
             profiles={profiles}
             availability={availability}
@@ -903,6 +930,7 @@ function AccountCalendar({ userId }: { userId: string }) {
 
       {ideasOpen && (
         <IdeasPanel
+          today={today}
           profiles={profiles}
           availability={upcomingAvailability}
           ideas={meetingIdeas}

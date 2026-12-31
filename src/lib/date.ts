@@ -59,3 +59,12 @@ export function buildMonthGrid(date: Date): Array<Date | null> {
   while (cells.length % 7 !== 0) cells.push(null)
   return cells
 }
+
+const warsawClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
+export function warsawNow(now = new Date()): {day: string; minute: number} {
+  const parts = Object.fromEntries(warsawClock.formatToParts(now).map(p => [p.type, p.value]))
+  return {day: `${parts.year}-${parts.month}-${parts.day}`, minute: Number(parts.hour) * 60 + Number(parts.minute)}
+}
