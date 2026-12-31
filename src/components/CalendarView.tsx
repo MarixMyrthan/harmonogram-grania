@@ -4,6 +4,7 @@ import type { Availability, Profile } from '../types'
 import { buildMonthGrid, toDateKey, WEEKDAYS } from '../lib/date'
 
 interface CalendarViewProps {
+  today: string
   month: Date
   profiles: Profile[]
   availability: Availability[]
@@ -40,6 +41,7 @@ function getDayDescription(entries: Availability[], profileCount: number): strin
 }
 
 export function CalendarView({
+  today,
   month,
   profiles,
   availability,
@@ -49,7 +51,6 @@ export function CalendarView({
   onSelectDay,
 }: CalendarViewProps) {
   const cells = useMemo(() => buildMonthGrid(month), [month])
-  const today = toDateKey(new Date())
   const protectedDaySet = useMemo(() => new Set(protectedDays), [protectedDays])
   const byDay = useMemo(() => {
     const map = new Map<string, Availability[]>()
